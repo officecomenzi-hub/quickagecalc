@@ -153,6 +153,7 @@
 
   function initQuickAgeCalcNavigation() {
     var tools = [
+      { href: '/numerology-calculator/', icon: '\u2728', label: 'Numerology 2027' },
       { href: '/',                         icon: '\uD83C\uDF82', label: 'Age Calc' },
       { href: '/age-in-any-year/',         icon: '\uD83D\uDCC6', label: 'Any Year' },
       { href: '/what-year-was-i-born/',    icon: '\uD83D\uDD04', label: 'Birth Year' },
