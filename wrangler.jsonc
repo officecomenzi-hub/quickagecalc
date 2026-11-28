@@ -5,6 +5,15 @@
   "account_id": "6afc03c9cded2c2ed43b2c4fbfa55e4e",
   "assets": {
     "directory": "./public",
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/numerology/*"
+    ]
+  },
+  "main": "worker.js",
+  "vars": {
+    "STRIPE_PRICE_ID": "price_1UglJUJkPCQ2VHCMn4Rce6Xj",
+    "CHECKOUT_TEST_ENABLED": "false"
   }
 }
