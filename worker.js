@@ -3,11 +3,14 @@ import {report,wallpaper} from "./src/report-generator.js";
 const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
 const json=(data,status=200)=>Response.json(data,{status,headers});
 const price="price_1UglJUJkPCQ2VHCMn4Rce6Xj";
-const configured=env=>env.STRIPE_SECRET_KEY?.startsWith("sk_test_")&&env.STRIPE_PRICE_ID===price&&env.CHECKOUT_TEST_ENABLED==="true";
+const configured=env=>env.RESEND_API_KEY&&env.REPORT_LINK_SECRET?.length>=32&&env.STRIPE_SECRET_KEY?.startsWith("sk_test_")&&env.STRIPE_PRICE_ID===price&&env.CHECKOUT_TEST_ENABLED==="true";
 async function stripe(env,path,body){const r=await fetch("https://api.stripe.com/v1/"+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+env.STRIPE_SECRET_KEY,...(body?{"Content-Type":"application/x-www-form-urlencoded"}:{})},body});if(!r.ok)throw Error("Stripe request failed");return r.json()}
 function cookie(req){return (req.headers.get("Cookie")||"").match(/(?:^|;\s*)qac_order=([a-f0-9]{64})(?:;|$)/)?.[1]}
 function token(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,"0")).join("")}
 async function digest(s){return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,"0")).join("")}
+async function signature(env,id){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.REPORT_LINK_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode("destiny2027:"+id))),x=>x.toString(16).padStart(2,"0")).join("")}
+async function verified(env,id){const s=await stripe(env,"checkout/sessions/"+encodeURIComponent(id));if(s.livemode!==false||s.mode!=="payment"||s.status!=="complete"||s.payment_status!=="paid"||s.currency!=="usd"||s.amount_total!==799||s.metadata?.qac_product!=="DESTINY2027")return null;const items=await stripe(env,"checkout/sessions/"+encodeURIComponent(id)+"/line_items");if(items.data?.length!==1||items.data[0].price?.id!==price||items.data[0].quantity!==1)return null;return s}
+async function deliver(env,s,origin){const email=s.customer_details?.email;if(!email)throw Error("Missing customer email");const link=origin+"/numerology-calculator/success.html#"+new URLSearchParams({session_id:s.id,access:await signature(env,s.id)});const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"destiny2027/"+s.id},body:JSON.stringify({from:"QuickAgeCalc <reports@quickagecalc.com>",to:[email],subject:"Your 2027 Destiny Code is ready! (TEST)",text:"Your personalized numerology report and phone wallpaper are ready. Access your files: "+link+"\nKeep this private link to access your order on another device.\nNumerology is intended for entertainment and self-reflection only. It does not predict or guarantee future events."})});if(!r.ok)throw Error("Email delivery failed")}
 export default {async fetch(req,env){const u=new URL(req.url),path=u.pathname;
 if(!path.startsWith("/api/numerology/"))return env.ASSETS.fetch(req);
 if(path==="/api/numerology/status"&&req.method==="GET")return json({enabled:!!configured(env),test:true});
@@ -24,14 +27,17 @@ const form=new URLSearchParams({"mode":"payment","line_items[0][price]":price,"l
 const session=await stripe(env,"checkout/sessions",form);if(session.livemode!==false||!session.url)return json({error:"Invalid test session"},502);
 return Response.json({url:session.url},{headers:{...headers,"Set-Cookie":"qac_order="+owner+"; Path=/api/numerology/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000"}});
 }
-if(path==="/api/numerology/download"&&req.method==="POST"){
+if((path==="/api/numerology/download"||path==="/api/numerology/deliver")&&req.method==="POST"){
 if(req.headers.get("Origin")!==u.origin)return json({error:"Invalid origin"},403);
 const raw=await req.text();if(raw.length>512)return json({error:"Invalid request"},400);
-const {session_id:id,format}=JSON.parse(raw);const owner=cookie(req);
-if(!owner||typeof id!=="string"||!/^cs_test_[a-zA-Z0-9]+$/.test(id)||!["pdf","svg"].includes(format))return json({error:"Order not found"},403);
-const s=await stripe(env,"checkout/sessions/"+encodeURIComponent(id));
-if(s.livemode!==false||s.mode!=="payment"||s.status!=="complete"||s.payment_status!=="paid"||s.currency!=="usd"||s.amount_total!==799||s.metadata?.qac_product!=="DESTINY2027"||s.metadata?.qac_owner!==await digest(owner))return json({error:"Payment not verified"},403);
-const items=await stripe(env,"checkout/sessions/"+encodeURIComponent(id)+"/line_items");if(items.data?.length!==1||items.data[0].price?.id!==price||items.data[0].quantity!==1)return json({error:"Invalid order"},403);
+const {session_id:id,format,access}=JSON.parse(raw);const owner=cookie(req);
+if(typeof id!=="string"||!/^cs_test_[a-zA-Z0-9]+$/.test(id))return json({error:"Order not found"},403);
+const s=await verified(env,id);if(!s)return json({error:"Payment not verified"},403);
+const browserOK=owner&&s.metadata.qac_owner===await digest(owner);
+const linkOK=typeof access==="string"&&/^[a-f0-9]{64}$/.test(access)&&access===await signature(env,id);
+if(!browserOK&&!linkOK)return json({error:"Order not found"},403);
+if(path.endsWith("/deliver")){if(!browserOK)return json({error:"Invalid request"},403);await deliver(env,s,u.origin);return json({sent:true})}
+if(!["pdf","svg"].includes(format))return json({error:"Invalid format"},400);
 const dob=s.metadata.qac_dob;profile(dob);const body=format==="pdf"?report(dob):wallpaper(dob);
 return new Response(body,{headers:{...headers,"Content-Type":format==="pdf"?"application/pdf":"image/svg+xml","Content-Disposition":"attachment; filename=destiny-2027."+format,"Content-Security-Policy":"default-src 'none'; sandbox"}});
 }
