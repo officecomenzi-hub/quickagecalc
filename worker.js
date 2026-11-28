@@ -25,7 +25,7 @@ const raw=await req.text();if(raw.length>256)return json({error:"Invalid request
 let dob;try{dob=JSON.parse(raw).dob;profile(dob)}catch{return json({error:"Invalid birth date"},400)}
 const owner=cookie(req)||token(),hash=await digest(owner),p=profile(dob);
 // Retain only derived numerology numbers, never the original birth date.
-const form=new URLSearchParams({"mode":"payment","line_items[0][price]":price,"line_items[0][quantity]":"1","payment_method_types[0]":"card","success_url":u.origin+"/numerology-calculator/success.html?session_id={CHECKOUT_SESSION_ID}","cancel_url":u.origin+"/numerology-calculator/","metadata[qac_product]":"DESTINY2027","metadata[qac_owner]":hash,"metadata[qac_numbers]":[p.life,p.year,p.birthday].join(",")});
+const form=new URLSearchParams({"mode":"payment","line_items[0][price]":price,"line_items[0][quantity]":"1","allowed_payment_method_types[0]":"card","success_url":u.origin+"/numerology-calculator/success.html?session_id={CHECKOUT_SESSION_ID}","cancel_url":u.origin+"/numerology-calculator/","metadata[qac_product]":"DESTINY2027","metadata[qac_owner]":hash,"metadata[qac_numbers]":[p.life,p.year,p.birthday].join(",")});
 const session=await stripe(env,"checkout/sessions",form);if(session.livemode!==false||!session.url)return json({error:"Invalid test session"},502);
 return Response.json({url:session.url},{headers:{...headers,"Set-Cookie":"qac_order="+owner+"; Path=/api/numerology/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000"}});
 }
