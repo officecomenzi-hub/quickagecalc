@@ -1,4 +1,4 @@
-import {profile} from "./src/numerology-engine.js";
+import {profile,fromNumbers} from "./src/numerology-engine.js";
 import {report,wallpaper} from "./src/report-generator.js";
 const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
 const json=(data,status=200)=>Response.json(data,{status,headers});
@@ -24,8 +24,8 @@ if(!req.headers.get("Content-Type")?.startsWith("application/json"))return json(
 const raw=await req.text();if(raw.length>256)return json({error:"Invalid request"},400);
 let dob;try{dob=JSON.parse(raw).dob;profile(dob)}catch{return json({error:"Invalid birth date"},400)}
 const owner=cookie(req)||token(),hash=await digest(owner),p=profile(dob);
-// Store only the derived profile inputs needed for fulfillment. Birth date is kept in Stripe metadata for this test prototype; disclose this before checkout.
-const form=new URLSearchParams({"mode":"payment","line_items[0][price]":price,"line_items[0][quantity]":"1","payment_method_types[0]":"card","success_url":u.origin+"/numerology-calculator/success.html?session_id={CHECKOUT_SESSION_ID}","cancel_url":u.origin+"/numerology-calculator/","metadata[qac_product]":"DESTINY2027","metadata[qac_owner]":hash,"metadata[qac_dob]":dob});
+// Retain only derived numerology numbers, never the original birth date.
+const form=new URLSearchParams({"mode":"payment","line_items[0][price]":price,"line_items[0][quantity]":"1","payment_method_types[0]":"card","success_url":u.origin+"/numerology-calculator/success.html?session_id={CHECKOUT_SESSION_ID}","cancel_url":u.origin+"/numerology-calculator/","metadata[qac_product]":"DESTINY2027","metadata[qac_owner]":hash,"metadata[qac_numbers]":[p.life,p.year,p.birthday].join(",")});
 const session=await stripe(env,"checkout/sessions",form);if(session.livemode!==false||!session.url)return json({error:"Invalid test session"},502);
 return Response.json({url:session.url},{headers:{...headers,"Set-Cookie":"qac_order="+owner+"; Path=/api/numerology/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000"}});
 }
@@ -40,7 +40,7 @@ const linkOK=typeof access==="string"&&/^[a-f0-9]{64}$/.test(access)&&access===a
 if(!browserOK&&!linkOK)return json({error:"Order not found"},403);
 if(path.endsWith("/deliver")){if(!browserOK)return json({error:"Invalid request"},403);await deliver(env,s,"https://quickagecalc.com");return json({sent:true})}
 if(!["pdf","svg"].includes(format))return json({error:"Invalid format"},400);
-const dob=s.metadata.qac_dob;profile(dob);const body=format==="pdf"?report(dob):wallpaper(dob);
+const p=fromNumbers(...String(s.metadata.qac_numbers||"").split(",").map(Number));const body=format==="pdf"?report(p):wallpaper(p);
 return new Response(body,{headers:{...headers,"Content-Type":format==="pdf"?"application/pdf":"image/svg+xml","Content-Disposition":"attachment; filename=destiny-2027."+format,"Content-Security-Policy":"default-src 'none'; sandbox"}});
 }
 return json({error:"Not found"},404);
