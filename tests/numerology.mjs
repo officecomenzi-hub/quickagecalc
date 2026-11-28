@@ -10,7 +10,7 @@ assert.deepEqual(fromNumbers(4,8,4),p);
 for(const d of ['2025-02-29','2026-04-31','0000-01-01','2099-01-01','invalid'])assert.throws(()=>profile(d));
 assert.doesNotThrow(()=>profile('2000-02-29'));
 assert.throws(()=>fromNumbers(0,8,4));
-const pdf=new TextDecoder().decode(report(p));assert.ok(pdf.startsWith('%PDF-1.4'));assert.match(pdf,/\/Count 15\b/);assert.ok(!pdf.includes('1978-02-13'));const x=Number(pdf.match(/startxref\n(\d+)/)[1]);assert.equal(pdf.slice(x,x+4),'xref');
+const pdf=new TextDecoder().decode(report(p));assert.ok(pdf.startsWith('%PDF-1.4'));assert.match(pdf,/\/Count 28\b/);assert.ok(!pdf.includes('1978-02-13'));assert.ok(pdf.includes('HOW TO USE YOUR PERSONAL DAYS'));assert.ok(pdf.includes('DAILY DESTINY MAP'));assert.ok(pdf.includes('Resolve a manageable misunderstanding'));assert.ok(pdf.includes('Express your needs directly'));assert.ok(!pdf.includes('How could you apply this theme'));const x=Number(pdf.match(/startxref\n(\d+)/)[1]);assert.equal(pdf.slice(x,x+4),'xref');
 assert.match(wallpaper(p),/width="1080" height="1920"/);assert.match(wallpaper(p),/I act with purpose and integrity/);
 const base='https://quickagecalc.com/api/numerology/';
 assert.equal((await worker.fetch(new Request(base+'status'),{})).status,200);
