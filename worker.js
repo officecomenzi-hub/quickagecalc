@@ -1,0 +1,40 @@
+import {profile} from "./src/numerology-engine.js";
+import {report,wallpaper} from "./src/report-generator.js";
+const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
+const json=(data,status=200)=>Response.json(data,{status,headers});
+const price="price_1UglJUJkPCQ2VHCMn4Rce6Xj";
+const configured=env=>env.STRIPE_SECRET_KEY?.startsWith("sk_test_")&&env.STRIPE_PRICE_ID===price&&env.CHECKOUT_TEST_ENABLED==="true";
+async function stripe(env,path,body){const r=await fetch("https://api.stripe.com/v1/"+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+env.STRIPE_SECRET_KEY,...(body?{"Content-Type":"application/x-www-form-urlencoded"}:{})},body});if(!r.ok)throw Error("Stripe request failed");return r.json()}
+function cookie(req){return (req.headers.get("Cookie")||"").match(/(?:^|;\s*)qac_order=([a-f0-9]{64})(?:;|$)/)?.[1]}
+function token(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,"0")).join("")}
+async function digest(s){return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,"0")).join("")}
+export default {async fetch(req,env){const u=new URL(req.url),path=u.pathname;
+if(!path.startsWith("/api/numerology/"))return env.ASSETS.fetch(req);
+if(path==="/api/numerology/status"&&req.method==="GET")return json({enabled:!!configured(env),test:true});
+if(!configured(env))return json({error:"Checkout is not available."},503);
+try{
+if(path==="/api/numerology/checkout"&&req.method==="POST"){
+if(req.headers.get("Origin")!==u.origin)return json({error:"Invalid origin"},403);
+if(!req.headers.get("Content-Type")?.startsWith("application/json"))return json({error:"Invalid request"},415);
+const raw=await req.text();if(raw.length>256)return json({error:"Invalid request"},400);
+let dob;try{dob=JSON.parse(raw).dob;profile(dob)}catch{return json({error:"Invalid birth date"},400)}
+const owner=cookie(req)||token(),hash=await digest(owner),p=profile(dob);
+// Store only the derived profile inputs needed for fulfillment. Birth date is kept in Stripe metadata for this test prototype; disclose this before checkout.
+const form=new URLSearchParams({"mode":"payment","line_items[0][price]":price,"line_items[0][quantity]":"1","payment_method_types[0]":"card","success_url":u.origin+"/numerology-calculator/success.html?session_id={CHECKOUT_SESSION_ID}","cancel_url":u.origin+"/numerology-calculator/","metadata[qac_product]":"DESTINY2027","metadata[qac_owner]":hash,"metadata[qac_dob]":dob});
+const session=await stripe(env,"checkout/sessions",form);if(session.livemode!==false||!session.url)return json({error:"Invalid test session"},502);
+return Response.json({url:session.url},{headers:{...headers,"Set-Cookie":"qac_order="+owner+"; Path=/api/numerology/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000"}});
+}
+if(path==="/api/numerology/download"&&req.method==="POST"){
+if(req.headers.get("Origin")!==u.origin)return json({error:"Invalid origin"},403);
+const raw=await req.text();if(raw.length>512)return json({error:"Invalid request"},400);
+const {session_id:id,format}=JSON.parse(raw);const owner=cookie(req);
+if(!owner||typeof id!=="string"||!/^cs_test_[a-zA-Z0-9]+$/.test(id)||!["pdf","svg"].includes(format))return json({error:"Order not found"},403);
+const s=await stripe(env,"checkout/sessions/"+encodeURIComponent(id));
+if(s.livemode!==false||s.mode!=="payment"||s.status!=="complete"||s.payment_status!=="paid"||s.currency!=="usd"||s.amount_total!==799||s.metadata?.qac_product!=="DESTINY2027"||s.metadata?.qac_owner!==await digest(owner))return json({error:"Payment not verified"},403);
+const items=await stripe(env,"checkout/sessions/"+encodeURIComponent(id)+"/line_items");if(items.data?.length!==1||items.data[0].price?.id!==price||items.data[0].quantity!==1)return json({error:"Invalid order"},403);
+const dob=s.metadata.qac_dob;profile(dob);const body=format==="pdf"?report(dob):wallpaper(dob);
+return new Response(body,{headers:{...headers,"Content-Type":format==="pdf"?"application/pdf":"image/svg+xml","Content-Disposition":"attachment; filename=destiny-2027."+format,"Content-Security-Policy":"default-src 'none'; sandbox"}});
+}
+return json({error:"Not found"},404);
+}catch{return json({error:"Unable to process request. Please try again or contact support."},502)}
+}};
