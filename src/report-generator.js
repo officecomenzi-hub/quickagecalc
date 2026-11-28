@@ -16,8 +16,45 @@ pages.push(["YOUR 2027 ACTION PLAN","Personal Year "+p.year+" | "+annual[0],annu
 pages.push(["YOUR DESTINY MAP","A symbolic overview of your twelve personal months",...p.months.map(m=>months[m.month-1]+" | "+m.number+" | "+m.theme),"Reflect on these themes, not on predicted events.",p.disclaimer]);
 pages.push(["HOW TO USE YOUR PERSONAL DAYS","Each calendar entry shows the date, its symbolic number and a suggested focus.","Calculation: reduce the Personal Month number plus the calendar date to 1-9.","Example: Personal Month 2 + day 1 = Personal Day 3 (Express).","These are reflection prompts, not lucky or unlucky days.","1 | Begin: choose one small first step.","2 | Cooperate: listen and seek common ground.","3 | Express: communicate or create something.","4 | Organize: plan, tidy or follow a routine.","5 | Explore: consider a new option without rushing.","6 | Care: nurture a relationship or practice self-care.","7 | Reflect: pause for learning or quiet review.","8 | Review: assess goals, resources and responsibilities.","9 | Complete: finish a task or release an unhelpful habit.",p.disclaimer]);
 for(const m of p.months){const r=readings[m.number-1];pages.push([months[m.month-1]+" 2027","Personal Month "+m.number+" | "+m.theme,r[0],"Relationships: "+r[1],"Career: "+r[2],"Money: "+r[3],"Journal: "+r[4],"Monthly intention: "+prompts[m.number],p.disclaimer]);pages.push([months[m.month-1]+" | DAILY DESTINY MAP","Personal Month "+m.number+" | "+m.theme,"Date / Personal Day / suggested reflection focus",...Array.from({length:Math.ceil(m.days.length/2)},(_,i)=>m.days.slice(i*2,i*2+2).map((n,j)=>String(i*2+j+1).padStart(2,"0")+" / "+n+" / "+daily[n-1]).join("       |       ")),"Choose a small action inspired by the focus, if useful.","See the Personal Days guide for the full meanings.",p.disclaimer])}
-const objs=["<< /Type /Catalog /Pages 2 0 R >>","", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"];
-const ids=[];for(const lines of pages){const id=objs.length+1;ids.push(id);const stream="0.07 0.04 0.13 rg 0 0 595 842 re f 0.78 0.64 0.39 RG 1 w 24 24 547 794 re S 0.94 0.81 0.57 rg BT /F1 22 Tf 48 765 Td ("+esc(lines[0])+") Tj ET 0.93 0.90 0.96 rg BT /F1 13 Tf 48 715 Td 22 TL "+lines.slice(1).flatMap(line=>{const words=line.split(" "),out=[];let row="";for(const word of words){if((row+" "+word).length>76){out.push(row);row=word}else row+=(row?" ":"")+word}out.push(row);return out}).map(s=>"("+esc(s)+") Tj T*").join("\n")+" ET 0.78 0.64 0.39 rg BT /F1 10 Tf 48 48 Td (QUICKAGECALC | 2027 DESTINY CODE | "+ids.length+") Tj ET";objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents "+(id+1)+" 0 R >>","<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream")}
+const objs=["<< /Type /Catalog /Pages 2 0 R >>","", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>","<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>"];
+const gold="0.88 0.72 0.43", ivory="0.96 0.93 0.88", muted="0.76 0.72 0.81";
+function wrap(s,limit){const out=[];let row="";for(const word of s.split(" ")){if(row&&(row+" "+word).length>limit){out.push(row);row=word}else row+=(row?" ":"")+word}if(row)out.push(row);return out}
+function textAt(s,x,y,size=13,font="F1",color=ivory){return color+" rg BT /"+font+" "+size+" Tf 1 0 0 1 "+x+" "+y+" Tm ("+esc(s)+") Tj ET\n"}
+function rule(x,y,w){return gold+" RG 0.6 w "+x+" "+y+" m "+(x+w)+" "+y+" l S\n"}
+function renderPage(lines,page){
+let out="0.07 0.04 0.13 rg 0 0 595 842 re f 0.53 0.41 0.25 RG 0.8 w 25 25 545 792 re S\n";
+out+=textAt("QUICKAGECALC  /  THE 2027 COLLECTION",48,786,10,"F3",gold);
+out+=rule(48,768,499);
+if(page===1){
+out+=textAt("YOUR 2027",145,675,51,"F2",gold)+textAt("DESTINY CODE",108,615,51,"F2",gold);
+out+=gold+" RG 1.2 w 198 466 199 92 re S\n";
+out+=textAt("PERSONAL YEAR",236,532,12,"F3",gold)+textAt(String(p.year),p.year>9?268:282,481,48,"F2",gold);
+out+=textAt(p.theme,210,424,23,"F2",ivory);
+out+=textAt("Life Path "+p.life+"  |  Birthday "+p.birthday+"  |  Universal Year 11/2",110,365,14,"F1",ivory);
+out+=rule(100,332,395)+textAt("YOUR ANNUAL MANTRA",215,294,12,"F3",gold);
+out+=textAt(p.mantra,105,260,18,"F2",ivory);
+wrap(p.disclaimer,72).forEach((r,i)=>out+=textAt(r,65,112-i*15,10,"F1",muted));
+}else{
+const title=lines[0];out+=textAt(title,48,722,title.length>30?25:32,"F2",gold);
+const dailyPage=title.includes("DAILY DESTINY MAP");
+if(dailyPage){
+out+=textAt(lines[1],48,683,16,"F3",gold);
+const entries=lines.slice(3).filter(l=>/^\d{2} \/ /.test(l)).flatMap(l=>l.split(/\s+\|\s+/));
+for(const x of [48,306]){out+="0.16 0.10 0.23 rg "+x+" 623 241 27 re f\n";out+=textAt("DATE   NO.   FOCUS",x+10,632,11,"F3",gold)}
+entries.forEach((entry,i)=>{const [date,no,focus]=entry.split(" / ");const x=i%2?306:48,y=611-Math.floor(i/2)*29;if(Math.floor(i/2)%2===0)out+="0.12 0.08 0.19 rg "+x+" "+(y-8)+" 241 27 re f\n";out+=textAt(date,x+10,y,12)+textAt(no,x+57,y,12,"F3",gold)+textAt(focus,x+91,y,12);});
+out+=textAt("Use each focus as a reflection prompt, not a prediction.",48,113,11,"F1",muted);
+}else{
+const body=lines.slice(1).filter(l=>l!==p.disclaimer);
+const blocks=body.map((l,i)=>{const colon=l.match(/^(Relationships|Career|Money|Journal|Monthly intention|Reflection|A practical step):\s*(.*)$/);if(colon)return {heading:colon[1].toUpperCase(),rows:wrap(colon[2],65)};const heading=i===0||/^([A-Z][A-Z ]{5,}|Personal Month |Personal Year |Life Path:)/.test(l);return {heading:heading?l:null,rows:heading?[]:wrap(l,65)}});
+const cost=blocks.reduce((a,b)=>a+(b.heading?24:0)+b.rows.length*18+9,0);const gap=Math.min(22,Math.max(3,(520-cost)/Math.max(1,blocks.length)));
+let y=679;for(const b of blocks){if(b.heading){for(const r of wrap(b.heading,64)){out+=textAt(r,48,y,14,"F3",gold);y-=21}}for(const r of b.rows){out+=textAt(r,48,y,13,"F1",ivory);y-=18}y-=9+gap}
+if(y<90)throw Error("Report page layout overflow: "+title);
+}
+wrap(p.disclaimer,82).forEach((r,i)=>out+=textAt(r,48,77-i*12,9,"F1",muted));
+}
+out+=rule(48,46,499)+textAt("2027 DESTINY CODE",48,33,8,"F3",gold)+textAt(String(page).padStart(2,"0"),523,33,9,"F3",gold);
+return out}
+const ids=[];for(const lines of pages){const id=objs.length+1;ids.push(id);const stream=renderPage(lines,ids.length);objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents "+(id+1)+" 0 R >>","<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream")}
 objs[1]="<< /Type /Pages /Count "+ids.length+" /Kids ["+ids.map(i=>i+" 0 R").join(" ")+"] >>";
 let pdf="%PDF-1.4\n",offsets=[0];for(let i=0;i<objs.length;i++){offsets.push(pdf.length);pdf+=(i+1)+" 0 obj\n"+objs[i]+"\nendobj\n"}const x=pdf.length;pdf+="xref\n0 "+offsets.length+"\n0000000000 65535 f \n"+offsets.slice(1).map(n=>String(n).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size "+offsets.length+" /Root 1 0 R >>\nstartxref\n"+x+"\n%%EOF";return new TextEncoder().encode(pdf)}
 export function wallpaper(dob){const p=typeof dob==="string"?profile(dob):fromNumbers(dob.life,dob.year,dob.birthday);return '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><defs><radialGradient id="g"><stop stop-color="#50356a"/><stop offset="1" stop-color="#100b20"/></radialGradient></defs><rect width="1080" height="1920" fill="url(#g)"/><g fill="none" stroke="#d8b77c" stroke-width="2">'+[230,280,330].map(r=>'<circle cx="540" cy="790" r="'+r+'"/>').join("")+'</g><g fill="#f2d69f" text-anchor="middle" font-family="Georgia,serif"><text x="540" y="350" font-size="54">MY 2027 DESTINY CODE</text><text x="540" y="870" font-size="240">'+p.year+'</text><text x="540" y="1180" font-size="52">'+p.theme+'</text><text x="540" y="1350" font-size="38">'+p.mantra+'</text><text x="540" y="1500" font-size="36">Life Path '+p.life+'</text><text x="540" y="1700" font-size="32">QuickAgeCalc.com</text><text x="540" y="1790" font-size="25">For entertainment and self-reflection only.</text><text x="540" y="1830" font-size="25">No predictions or guarantees of future events.</text></g></svg>'}
