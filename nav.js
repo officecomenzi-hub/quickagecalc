@@ -154,6 +154,11 @@
   function initQuickAgeCalcNavigation() {
     var tools = [
       { href: '/numerology-calculator/', icon: '\u2728', label: 'Numerology 2027' },
+      { href: '/angel-numbers/', icon: '\u2728', label: 'Angel Number Calculator' },
+      { href: '/love-compatibility-calculator/', icon: '\u2728', label: 'Love Compatibility Calculator' },
+      { href: '/daily-numerology/', icon: '\u2728', label: 'Daily Numerology' },
+      { href: '/destiny-matrix-calculator/', icon: '\u2728', label: 'Destiny Matrix Calculator' },
+      { href: '/name-numerology-calculator/', icon: '\u2728', label: 'Name Numerology Calculator' },
       { href: '/',                         icon: '\uD83C\uDF82', label: 'Age Calc' },
       { href: '/age-in-any-year/',         icon: '\uD83D\uDCC6', label: 'Any Year' },
       { href: '/what-year-was-i-born/',    icon: '\uD83D\uDD04', label: 'Birth Year' },

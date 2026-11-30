@@ -7,6 +7,7 @@ mkdir -p public
 cp -r index.html robots.txt sitemap.xml favicon.ico social-card.jpg nav.js about age-difference birthday-countdown contact date-difference privacy retirement-calculator born-in-year pregnancy-due-date dog-age cat-age how-old-am-i-in-days how-old-am-i-in-weeks how-old-am-i-in-months how-old-am-i-in-hours how-old-am-i-in-minutes born-in-the-1960s age-questions age-in-any-year what-year-was-i-born what-generation-am-i numerology-calculator public/
 cp -r born-pages/* public/
 cp -r promo public/
+cp -r angel-numbers love-compatibility-calculator daily-numerology destiny-matrix-calculator name-numerology-calculator public/
 
 python - <<'PY'
 from datetime import datetime
@@ -127,7 +128,7 @@ for path in Path("public").rglob("*.html"):
     if 'id="qac-hide-ad-placeholders"' not in text and "</head>" in text:
         text = text.replace("</head>", ad_placeholder_style + "\n</head>", 1)
 
-    if 'numerology-calculator' not in path.parts and 'id="qac-ga4"' not in text and measurement_id not in text and "</head>" in text:
+    if not set(path.parts).intersection({'numerology-calculator','angel-numbers','love-compatibility-calculator','daily-numerology','destiny-matrix-calculator','name-numerology-calculator'}) and 'id="qac-ga4"' not in text and measurement_id not in text and "</head>" in text:
         text = text.replace("</head>", analytics_tag + "\n</head>", 1)
 
     if path.as_posix() == 'public/index.html':
