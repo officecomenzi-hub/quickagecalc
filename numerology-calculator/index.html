@@ -25,8 +25,16 @@ let available=false, checkoutMode=null;
 const launchActive=Date.now()<Date.parse('2027-01-01T05:00:00Z');
 function showPrice(active){$('launch-label').textContent=active?'December launch offer':'Standard price';$('launch-price').textContent=active?'$7.99':'$29.00';$('launch-terms').textContent=active?'Launch price through December 31, 2026 (US Eastern time). Standard price: $29.00.':'The December launch offer has ended.';}
 showPrice(launchActive);
-fetch('/api/numerology/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v)return;showPrice(v.launchActive);if(!v.enabled)return;checkoutMode=v;available=true;checkout.disabled=false;const amount='
+fetch('/api/numerology/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
+  if(!v)return;
+  showPrice(v.launchActive);
+  if(!v.enabled)return;
+  checkoutMode=v;
+  available=true;
+  checkout.disabled=false;
+  const amount='$'+(v.amount/100).toFixed(2);
+  checkout.textContent=(v.test?'Test checkout':'Buy your report')+' — '+amount;
+  status.textContent=v.test?'Sandbox only. No real money is collected.':'You’ll complete your one-time purchase on Stripe.';
+}).catch(()=>{});
 checkout.addEventListener('click',async()=>{if(!available)return;if(!current||!dob.reportValidity()){status.textContent='Please calculate your personal code first.';dob.focus();return}if(checkoutMode.test&&!confirm('Start a test purchase? Only your calculated numerology numbers will be stored with the order. No real payment.'))return;checkout.disabled=true;try{const r=await fetch('/api/numerology/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dob:dob.value,amount:checkoutMode.amount})});const data=await r.json();if(!r.ok||!data.url||new URL(data.url).origin!=='https://checkout.stripe.com')throw Error(data.error||'Checkout unavailable');location.assign(data.url)}catch(error){status.textContent=error.message||'Checkout could not start. Please try again.';checkout.disabled=false}});
-</script></body></html>+(v.amount/100).toFixed(2);checkout.textContent=(v.test?'Test checkout':'Buy your report')+' — '+amount;status.textContent=v.test?'Sandbox only. No real money is collected.':'You’ll complete your one-time purchase on Stripe.'}).catch(()=>{});
-checkout.addEventListener('click',async()=>{if(!available)return;if(!current||!dob.reportValidity()){status.textContent='Please calculate your personal code first.';dob.focus();return}if(!confirm('Start a test purchase? Only your calculated numerology numbers will be stored with the order. No real payment.'))return;checkout.disabled=true;try{const r=await fetch('/api/numerology/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dob:dob.value})});const data=await r.json();if(!r.ok||!data.url||new URL(data.url).origin!=='https://checkout.stripe.com')throw Error('Checkout unavailable');location.assign(data.url)}catch{status.textContent='Checkout could not start. Please try again.';checkout.disabled=false}});
 </script></body></html>
