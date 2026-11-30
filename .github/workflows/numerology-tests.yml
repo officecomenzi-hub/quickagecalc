@@ -2,7 +2,7 @@ name: Numerology tests
 on:
   pull_request:
   push:
-    branches: [numerology-2027]
+    branches: [main, numerology-2027]
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -12,3 +12,4 @@ jobs:
         with:
           node-version: '22'
       - run: node --experimental-default-type=module tests/numerology.mjs
+      - run: node --experimental-default-type=module tests/premium-reports.mjs
