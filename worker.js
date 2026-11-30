@@ -13,7 +13,7 @@ function liveEnvironment(env) {
   return {...env, STRIPE_SECRET_KEY: env.STRIPE_LIVE_SECRET_KEY, STRIPE_WEBHOOK_SECRET: env.STRIPE_LIVE_WEBHOOK_SECRET};
 }
 function liveReady(env) {
-  return !!(env.STRIPE_LIVE_SECRET_KEY?.startsWith("sk_live_") &&
+  return !!(/^(?:sk|rk)_live_/.test(env.STRIPE_LIVE_SECRET_KEY || "") &&
     env.STRIPE_LIVE_WEBHOOK_SECRET?.startsWith("whsec_") &&
     env.RESEND_API_KEY && env.REPORT_LINK_SECRET?.length >= 32);
 }
