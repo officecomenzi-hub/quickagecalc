@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import {mkdirSync,writeFileSync} from "node:fs";
+import {deliverCart,handleCart} from "../src/cart-checkout.js";
+import {productIds,quoteCart} from "../src/cart-pricing.js";
+
+const env={CHECKOUT_CART_LIVE_ENABLED:"true",RESEND_API_KEY:"fake"};
+const origin="https://quickagecalc.com";
+const access="a".repeat(64);
+const input={annualDob:"1978-02-13",loveDobA:"1990-01-15",loveDobB:"1991-04-22",matrixDob:"1990-01-15",name:"Sample Reader"};
+const sessionId="cs_live_fixture";
+const mockFetch=globalThis.fetch;
+let sent=0, order, lines;
+globalThis.fetch=async (url,options)=>{
+ assert.equal(url,"https://api.resend.com/emails");
+ const mail=JSON.parse(options.body);
+ assert.match(mail.html,/Open my private downloads/);
+ assert.equal(mail.subject,"Your QuickAgeCalc reports are ready");
+ assert.equal(options.headers["Idempotency-Key"],"numerology-cart/"+sessionId);
+ sent++;
+ return new Response(null,{status:200});
+};
+const services={
+ ready:true,cookie:()=>null,token:()=>"owner",digest:async()=>"digest",signature:async()=>access,
+ stripe:async(path,body)=>{
+  if(body){
+   assert.equal(path,"checkout/sessions");
+   const metadata=Object.fromEntries([...body].filter(([key])=>key.startsWith("metadata[")).map(([key,value])=>[key.slice(9,-1),value]));
+   assert.ok(!JSON.stringify(metadata).includes(input.annualDob));
+   assert.ok(!JSON.stringify(metadata).includes(input.name));
+   lines=[...body].filter(([key])=>key.endsWith("][price]")).map(([,id])=>({quantity:1,price:{id}}));
+   const quote=quoteCart(Object.keys(JSON.parse(metadata.reports)));
+   order={id:sessionId,livemode:true,mode:"payment",status:"complete",payment_status:"paid",currency:"usd",amount_subtotal:quote.total,amount_total:quote.total,metadata,customer_details:{email:"fixture@example.com"}};
+   return {id:sessionId,livemode:true,url:"https://checkout.stripe.com/fixture"};
+  }
+  return path.endsWith("/line_items")?{data:lines,has_more:false}:order;
+ },
+};
+const request=(action,body)=>new Request(origin+"/api/numerology/cart/"+action,{
+ method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(body),
+});
+try{
+ mkdirSync("cart-visual-samples",{recursive:true});
+ for(let mask=1;mask<16;mask++){
+  const products=productIds.filter((_,index)=>mask&(1<<index));
+  const quote=quoteCart(products);
+  assert.equal((await handleCart(request("checkout",{products,personalization:input,total:quote.total+1}),env,services)).status,409);
+  assert.equal((await handleCart(request("checkout",{products,personalization:input,total:quote.total}),env,services)).status,200);
+  assert.equal(lines.length,quote.bundle?1:products.length);
+  assert.equal(await deliverCart(sessionId,env,services),true);
+  assert.equal((await handleCart(request("order",{session_id:sessionId}),env,services)).status,403);
+  const credentials={session_id:sessionId,access};
+  const verified=await handleCart(request("order",credentials),env,services);
+  assert.equal(verified.status,200);
+  assert.deepEqual((await verified.json()).products.map(x=>x.id),products);
+  for(const product of products){
+   const file=await handleCart(request("file",{...credentials,product,format:"pdf"}),env,services);
+   assert.equal(file.headers.get("content-type"),"application/pdf");
+   const bytes=new Uint8Array(await file.arrayBuffer());
+   assert.match(new TextDecoder().decode(bytes),/^%PDF-/);
+   if(mask===15)writeFileSync("cart-visual-samples/"+product+".pdf",bytes);
+  }
+  if(products.includes("annual")){
+   const file=await handleCart(request("file",{...credentials,product:"annual",format:"svg"}),env,services);
+   assert.match(await file.text(),/<svg/);
+  }
+  if(products.length<4)assert.equal((await handleCart(request("file",{...credentials,product:productIds.find(id=>!products.includes(id)),format:"pdf"}),env,services)).status,404);
+  order.payment_status="unpaid";
+  assert.equal(await deliverCart(sessionId,env,services),false);
+  order.payment_status="paid";
+  lines[0].price.id="price_wrong";
+  assert.equal(await deliverCart(sessionId,env,services),false);
+ }
+ assert.equal(sent,15);
+ assert.equal((await handleCart(request("checkout",{products:["annual"],total:799,personalization:input}),{...env,CHECKOUT_CART_LIVE_ENABLED:"false"},services)).status,503);
+}finally{globalThis.fetch=mockFetch}
+console.log("15 checkout, verification, private delivery and download combinations passed");
