@@ -78,7 +78,21 @@
   background: #100b20;
 }
 @media (max-width: 640px) {
-  main { padding-inline: 12px; }
+  body > .qac-global-header { margin-bottom: 0; padding: 8px 0 2px; }
+  .qac-global-header .qac-header-inner { gap: 4px; padding: 0 12px; }
+  .qac-global-header .qac-header-inner nav {
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+  .qac-global-header .qac-header-inner nav a {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+  }
+  main { padding: 12px; }
   .premium-hero {
     grid-template-columns: minmax(0, 1fr) clamp(92px, 27vw, 152px);
     grid-template-areas: "intro cover" "action action" "benefits benefits";
