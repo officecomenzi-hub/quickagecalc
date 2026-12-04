@@ -51,7 +51,16 @@ try{
   const credentials={session_id:sessionId,access};
   const verified=await handleCart(request("order",credentials),env,services);
   assert.equal(verified.status,200);
-  assert.deepEqual((await verified.json()).products.map(x=>x.id),products);
+  const fromEmail=await verified.json();
+  assert.deepEqual(fromEmail.products.map(x=>x.id),products);
+  assert.equal(fromEmail.purchase,null);
+  const browser={...services,cookie:()=>"owner"};
+  const fromCheckout=await (await handleCart(request("order",{session_id:sessionId}),env,browser)).json();
+  assert.match(fromCheckout.purchase.transaction_id,/^[a-f0-9]{64}$/);
+  assert.equal(fromCheckout.purchase.value,quote.total/100);
+  assert.equal(fromCheckout.purchase.currency,"USD");
+  assert.deepEqual(fromCheckout.purchase.items.map(item=>item.item_id),quote.bundle?["bundle"]:products);
+  assert.equal(Math.round(fromCheckout.purchase.items.reduce((total,item)=>total+item.price,0)*100),quote.total);
   for(const product of products){
    const file=await handleCart(request("file",{...credentials,product,format:"pdf"}),env,services);
    assert.equal(file.headers.get("content-type"),"application/pdf");

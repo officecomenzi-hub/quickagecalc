@@ -1,6 +1,7 @@
 import {quoteCart, cartPriceIds, launchEnds} from "./cart-pricing.js";
 import {profile, fromNumbers} from "./numerology-engine.js";
 import {report,wallpaper} from "./report-generator.js";
+import {purchaseEvent} from "./purchase-event.js";
 import {loveProfile,matrixProfile,nameProfile,premiumReport} from "./premium-reports.js";
 
 const labels={annual:"2027 Destiny Code",love:"Love Compatibility Report",matrix:"Destiny Matrix Report",name:"Name Numerology Report"};
@@ -106,7 +107,14 @@ export async function handleCart(request,env,services){
  if(!owner&&!fromEmail)return reply({error:"Order not found."},403);
  const order=await validated(id,services.stripe);
  if(!order||(!fromEmail&&order.session.metadata.qac_owner!==await services.digest(owner)))return reply({error:"Order not found."},403);
- if(action==="order")return reply({products:order.quote.products.map(id=>({id,label:labels[id]})),total:order.quote.total,currency:"USD",fromEmail});
+ if(action==="order"){
+  const {quote}=order;
+  const items=quote.bundle
+   ? [{id:"bundle",name:"Complete Numerology Bundle",amount:quote.total}]
+   : quote.items.map(({id,amount})=>({id,name:labels[id],amount}));
+  const purchase=fromEmail?null:await purchaseEvent(id,quote.total,items);
+  return reply({products:quote.products.map(id=>({id,label:labels[id]})),total:quote.total,currency:"USD",fromEmail,purchase});
+ }
  const product=input.product;
  if(!order.quote.products.includes(product)||!(input.format==="pdf"||product==="annual"&&input.format==="svg"))return reply({error:"File not included in this order."},404);
  const svg=input.format==="svg";
