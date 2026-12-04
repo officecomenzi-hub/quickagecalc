@@ -64,6 +64,7 @@
   .qac-site-header {margin-bottom:.55rem}
   .qac-site-header .qac-site-inner {display:grid;justify-items:center;justify-content:center;gap:.12rem;padding:.2rem .5rem .35rem}
   .qac-site-header a,.qac-site-header summary {padding:.37rem .42rem}
-  .qac-site-header .qac-site-nav {font-size:.82rem}
+  .qac-site-header .qac-site-nav {font-size:.82rem;position:relative}
+  .qac-site-menu {position:static}
   .qac-site-menu ul {left:50%;transform:translateX(-50%)}
 }
