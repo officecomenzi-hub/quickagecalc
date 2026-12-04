@@ -1,19 +1,44 @@
-// Shared server-side catalog. Amounts in USD cents. Never trust client prices.
-export const launchEnds=Date.parse("2027-01-01T05:00:00Z");
-export const productIds=Object.freeze(["annual","love","matrix","name"]);
-export function quoteCart(selection,now=Date.now()){
- if(!Array.isArray(selection)||selection.length<1||selection.length>4||new Set(selection).size!==selection.length||selection.some(id=>!productIds.includes(id))||!Number.isFinite(now))throw Error("Invalid selection");
- const launch=now<launchEnds;
- const prices={annual:launch?799:2900,love:999,matrix:1499,name:499};
- const products=productIds.filter(id=>selection.includes(id));
- const subtotal=products.reduce((sum,id)=>sum+prices[id],0);
- const bundle=launch&&products.length===4;
- return {products,currency:"usd",launch,subtotal,total:bundle?2499:subtotal,discount:bundle?subtotal-2499:0,bundle,items:products.map(id=>({id,amount:prices[id]}))};
+export const productIds = Object.freeze(["annual", "love", "matrix", "name"]);
+
+const annualLivePrices = {
+  launch: { id: "price_1UhYdoQuRZe2c5xENjCatoZo", amount: 799 },
+  standard: { id: "price_1UhYeRQuRZe2c5xEBXcpCvhW", amount: 2900 },
+  current: { id: "price_1UizRqQuRZe2c5xE6OTWFjak", amount: 1990 },
+};
+export const annualLivePrice = annualLivePrices.current;
+export const annualLiveAmounts = new Map(
+  Object.values(annualLivePrices).map(({ id, amount }) => [id, amount]),
+);
+
+const otherReports = {
+  love: { id: "price_1UhYedQuRZe2c5xEYLvqRWa8", amount: 999 },
+  matrix: { id: "price_1UhYeuQuRZe2c5xE6T3SmqwM", amount: 1499 },
+  name: { id: "price_1UhYfaQuRZe2c5xEEzYFzKRg", amount: 499 },
+};
+const bundlePrices = {
+  launch: { id: "price_1UhYfjQuRZe2c5xE8Z56lUij", amount: 2499 },
+  current: { id: "price_1UizTGQuRZe2c5xEeorYft2h", amount: 3890 },
+};
+
+export function quoteCart(selection, period = "current") {
+  if (
+    !Object.hasOwn(annualLivePrices, period) ||
+    !Array.isArray(selection) || selection.length < 1 || selection.length > productIds.length ||
+    new Set(selection).size !== selection.length || selection.some(id => !productIds.includes(id))
+  ) throw Error("Invalid selection");
+
+  const catalog = { annual: annualLivePrices[period], ...otherReports };
+  const products = productIds.filter(id => selection.includes(id));
+  const items = products.map(id => ({ id, amount: catalog[id].amount }));
+  const subtotal = items.reduce((sum, item) => sum + item.amount, 0);
+  const bundle = products.length === productIds.length && Object.hasOwn(bundlePrices, period);
+  const total = bundle ? bundlePrices[period].amount : subtotal;
+  return { products, currency: "usd", period, subtotal, total, discount: subtotal - total, bundle, items };
 }
-export function cartPriceIds(quote,env){
- const keys={annual:quote.launch?"STRIPE_ANNUAL_LAUNCH_PRICE_ID":"STRIPE_ANNUAL_STANDARD_PRICE_ID",love:"STRIPE_LOVE_PRICE_ID",matrix:"STRIPE_MATRIX_PRICE_ID",name:"STRIPE_NAME_PRICE_ID"};
- const selected=quote.bundle?[["bundle","STRIPE_BUNDLE_PRICE_ID"]]:quote.products.map(id=>[id,keys[id]]);
- const prices=selected.map(([id,key])=>({id,price:env[key],quantity:1}));
- if(prices.some(item=>typeof item.price!=="string"||!/^price_[A-Za-z0-9]+$/.test(item.price))||new Set(prices.map(item=>item.price)).size!==prices.length)throw Error("Catalog configuration incomplete");
- return prices;
+
+export function cartPriceIds(quote) {
+  const { period } = quote;
+  const catalog = { annual: annualLivePrices[period], ...otherReports };
+  const entries = quote.bundle ? [["bundle", bundlePrices[period]]] : quote.products.map(id => [id, catalog[id]]);
+  return entries.map(([id, entry]) => ({ id, price: entry.id, quantity: 1 }));
 }

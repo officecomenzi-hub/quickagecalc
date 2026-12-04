@@ -11,6 +11,11 @@ for(const d of ['2025-02-29','2026-04-31','0000-01-01','2099-01-01','invalid'])a
 assert.doesNotThrow(()=>profile('2000-02-29'));
 assert.throws(()=>fromNumbers(0,8,4));
 const pdf=new TextDecoder().decode(report(p));assert.ok(pdf.startsWith('%PDF-1.4'));assert.match(pdf,/\/Count 33\b/);assert.ok(!pdf.includes('1978-02-13'));assert.ok(pdf.includes('HOW TO USE YOUR PERSONAL DAYS'));assert.ok(pdf.includes('DAILY DESTINY MAP'));assert.ok(pdf.includes('Resolve a manageable misunderstanding'));assert.ok(pdf.includes('Express your needs directly'));assert.ok(!pdf.includes('How could you apply this theme'));const x=Number(pdf.match(/startxref\n(\d+)/)[1]);assert.equal(pdf.slice(x,x+4),'xref');
+const sample = new TextDecoder().decode(report(p, {sample:true}));
+assert.match(sample,/\/Count 3\b/);
+assert.match(sample,/January 2027/);
+assert.match(sample,/January \| DAILY DESTINY MAP/);
+assert.ok(!sample.includes('February 2027'));
 assert.match(wallpaper(p),/width="1080" height="1920"/);assert.match(wallpaper(p),/I act with purpose and integrity/);
 const base='https://quickagecalc.com/api/numerology/';
 const realNow = Date.now;
@@ -40,16 +45,17 @@ try {
     sessions.push(options.body.get('line_items[0][price]'));
     ownerHash ??= options.body.get('metadata[qac_owner]');
     assert.match(options.body.get('success_url'), /success\.html#session_id=\{CHECKOUT_SESSION_ID\}$/);
-    return Response.json({livemode:true,url:'https://checkout.stripe.com/example'});
+    return Response.json({livemode:true,currency:'usd',amount_total:1990,url:'https://checkout.stripe.com/example'});
   };
-  const checkout = await worker.fetch(checkoutRequest(799),live);
+  const checkout = await worker.fetch(checkoutRequest(1990),live);
   assert.equal(checkout.status,200);
   ownerCookie = checkout.headers.get('set-cookie').split(';')[0];
   Date.now = () => Date.parse('2027-01-01T05:00:00Z');
   assert.equal((await worker.fetch(checkoutRequest(799),live)).status,409);
-  assert.equal((await worker.fetch(checkoutRequest(2900),live)).status,200);
-  assert.deepEqual(sessions,['price_1UhYdoQuRZe2c5xENjCatoZo','price_1UhYeRQuRZe2c5xEBXcpCvhW']);
-  assert.equal((await worker.fetch(checkoutRequest(2900),{...live,STRIPE_LIVE_SECRET_KEY:''})).status,503);
+  assert.equal((await worker.fetch(checkoutRequest(2900),live)).status,409);
+  assert.equal((await worker.fetch(checkoutRequest(1990),live)).status,200);
+  assert.deepEqual(sessions,['price_1UizRqQuRZe2c5xE6OTWFjak','price_1UizRqQuRZe2c5xE6OTWFjak']);
+  assert.equal((await worker.fetch(checkoutRequest(1990),{...live,STRIPE_LIVE_SECRET_KEY:''})).status,503);
 
   const orderSession = 'cs_live_fixture';
   const emailRequest = (session_id, cookie = ownerCookie) => new Request(base+'deliver',{
@@ -60,12 +66,14 @@ try {
   let emailOK = true;
   globalThis.fetch = async (url) => {
     const test = url.includes('cs_test_');
-    const priceId = test ? env.STRIPE_PRICE_ID : 'price_1UhYdoQuRZe2c5xENjCatoZo';
+    const legacy = url.includes('cs_live_legacy');
+    const priceId = test ? env.STRIPE_PRICE_ID
+      : legacy ? 'price_1UhYdoQuRZe2c5xENjCatoZo' : 'price_1UizRqQuRZe2c5xE6OTWFjak';
     if (url.endsWith('/line_items')) return Response.json({data:[{price:{id:priceId},quantity:1}]});
     if (url.includes('/checkout/sessions/')) return Response.json({
       id: test ? 'cs_test_fixture' : orderSession,
       livemode: !test, mode:'payment', status:'complete', payment_status:paid?'paid':'unpaid',
-      currency:'usd', amount_total:799, metadata:{qac_product:'DESTINY2027',qac_owner:ownerHash},
+      currency:'usd', amount_total:test||legacy?799:1990, metadata:{qac_product:'DESTINY2027',qac_owner:ownerHash,qac_numbers:'4,8,4'},
       customer_details:{email:'test@example.com'},
     });
     assert.equal(url,'https://api.resend.com/emails');
@@ -74,11 +82,30 @@ try {
   const tracked = await (await worker.fetch(emailRequest(orderSession),live)).json();
   assert.equal(tracked.sent,true);
   assert.match(tracked.purchase.transaction_id,/^[a-f0-9]{64}$/);
-  assert.equal(tracked.purchase.value,7.99);
+  assert.equal(tracked.purchase.value,19.90);
   assert.equal(tracked.purchase.currency,'USD');
-  assert.deepEqual(tracked.purchase.items,[{item_id:'annual',item_name:'2027 Destiny Code',price:7.99,quantity:1}]);
+  assert.deepEqual(tracked.purchase.items,[{item_id:'annual',item_name:'2027 Destiny Code',price:19.90,quantity:1}]);
+  assert.equal((await (await worker.fetch(emailRequest('cs_live_legacy'),live)).json()).purchase.value,7.99);
   assert.ok(!JSON.stringify(tracked.purchase).includes(orderSession));
   assert.ok(!JSON.stringify(tracked.purchase).includes('@'));
+  const downloaded = await worker.fetch(new Request(base+'download',{
+    method:'POST', headers:{Origin:'https://quickagecalc.com',Cookie:ownerCookie},
+    body:JSON.stringify({session_id:orderSession,format:'pdf'}),
+  }),live);
+  assert.equal(downloaded.headers.get('Content-Type'),'application/pdf');
+  assert.match(await downloaded.text(),/\/Count 33\b/);
+  const event = JSON.stringify({livemode:true,type:'checkout.session.completed',data:{object:{
+    id:orderSession,metadata:{qac_product:'DESTINY2027'},
+  }}});
+  const time = Math.floor(Date.now()/1000);
+  const encoder = new TextEncoder();
+  const signingKey = await crypto.subtle.importKey('raw',encoder.encode(live.STRIPE_LIVE_WEBHOOK_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const signature = new Uint8Array(await crypto.subtle.sign('HMAC',signingKey,encoder.encode(time+'.'+event)));
+  const hex = Array.from(signature, byte=>byte.toString(16).padStart(2,'0')).join('');
+  const delivered = await worker.fetch(new Request(base+'webhook',{
+    method:'POST',headers:{'Stripe-Signature':'t='+time+',v1='+hex},body:event,
+  }),live);
+  assert.deepEqual(await delivered.json(),{received:true});
   emailOK = false;
   const delayedEmail = await worker.fetch(emailRequest(orderSession),live);
   assert.equal(delayedEmail.status,502);

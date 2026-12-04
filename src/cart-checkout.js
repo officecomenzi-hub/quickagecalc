@@ -1,18 +1,10 @@
-import {quoteCart, cartPriceIds, launchEnds} from "./cart-pricing.js";
+import {quoteCart, cartPriceIds, productIds} from "./cart-pricing.js";
 import {profile, fromNumbers} from "./numerology-engine.js";
 import {report,wallpaper} from "./report-generator.js";
 import {purchaseEvent} from "./purchase-event.js";
 import {loveProfile,matrixProfile,nameProfile,premiumReport} from "./premium-reports.js";
 
 const labels={annual:"2027 Destiny Code",love:"Love Compatibility Report",matrix:"Destiny Matrix Report",name:"Name Numerology Report"};
-const catalog={
- STRIPE_ANNUAL_LAUNCH_PRICE_ID:"price_1UhYdoQuRZe2c5xENjCatoZo",
- STRIPE_ANNUAL_STANDARD_PRICE_ID:"price_1UhYeRQuRZe2c5xEBXcpCvhW",
- STRIPE_LOVE_PRICE_ID:"price_1UhYedQuRZe2c5xEYLvqRWa8",
- STRIPE_MATRIX_PRICE_ID:"price_1UhYeuQuRZe2c5xE6T3SmqwM",
- STRIPE_NAME_PRICE_ID:"price_1UhYfaQuRZe2c5xEEzYFzKRg",
- STRIPE_BUNDLE_PRICE_ID:"price_1UhYfjQuRZe2c5xE8Z56lUij",
-};
 const cartTag="NUMEROLOGY_CART_V1";
 const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
 const validId=id=>typeof id==="string"&&/^cs_live_[a-zA-Z0-9]+$/.test(id);
@@ -28,7 +20,7 @@ export function deriveCart(products,input){
 }
 
 export function matchesCartPayment(session,items,quote){
- const expected=cartPriceIds(quote,catalog);
+ const expected=cartPriceIds(quote);
  const lines=items?.data;
  return session.livemode===true&&session.mode==="payment"&&session.status==="complete"&&
   session.payment_status==="paid"&&session.currency==="usd"&&session.amount_total===quote.total&&
@@ -39,9 +31,9 @@ async function validated(id,stripe){
  if(!validId(id))return null;
  const path="checkout/sessions/"+encodeURIComponent(id);
  const session=await stripe(path);
- if(session.metadata?.qac_product!==cartTag||!["launch","standard"].includes(session.metadata?.period))return null;
+ if(session.metadata?.qac_product!==cartTag||!["launch","standard","current"].includes(session.metadata?.period))return null;
  const data=JSON.parse(session.metadata.reports);
- const quote=quoteCart(Object.keys(data),session.metadata.period==="launch"?launchEnds-1:launchEnds);
+ const quote=quoteCart(Object.keys(data),session.metadata.period);
  if(!matchesCartPayment(session,await stripe(path+"/line_items"),quote))return null;
  return {session,quote,data};
 }
@@ -71,7 +63,11 @@ export async function handleCart(request,env,services){
  const url=new URL(request.url);
  const action=url.pathname.split("/").at(-1);
  const enabled=services.ready&&env.CHECKOUT_CART_LIVE_ENABLED==="true"&&url.hostname==="quickagecalc.com";
- if(request.method==="GET"&&action==="status")return reply({enabled,launch:Date.now()<launchEnds});
+ if(request.method==="GET"&&action==="status"){
+  const quote=quoteCart(productIds);
+  const prices=Object.fromEntries(quote.items.map(({id,amount})=>[id,amount]));
+  return reply({enabled,prices,bundlePrice:quote.total});
+ }
  if(request.method!=="POST"||request.headers.get("Origin")!==url.origin||
   !request.headers.get("Content-Type")?.startsWith("application/json"))return reply({error:"Invalid request."},403);
  const raw=await request.text();
@@ -85,17 +81,17 @@ export async function handleCart(request,env,services){
   catch{return reply({error:"Check the selected reports and personalization fields."},400)}
   if(input.total!==quote.total)return reply({error:"The price changed. Reload the page before continuing."},409);
   const owner=services.cookie(request)||services.token();
-  const prices=cartPriceIds(quote,catalog);
+  const prices=cartPriceIds(quote);
   const form=new URLSearchParams({
    mode:"payment","managed_payments[enabled]":"true",
    success_url:url.origin+"/numerology-calculator/order.html#session_id={CHECKOUT_SESSION_ID}",
    cancel_url:url.origin+"/numerology-calculator/#collection",
    "metadata[qac_product]":cartTag,"metadata[qac_owner]":await services.digest(owner),
-   "metadata[period]":quote.launch?"launch":"standard","metadata[reports]":JSON.stringify(data),
+   "metadata[period]":quote.period,"metadata[reports]":JSON.stringify(data),
   });
   prices.forEach((item,i)=>{form.set("line_items["+i+"][price]",item.price);form.set("line_items["+i+"][quantity]","1")});
   const session=await services.stripe("checkout/sessions",form);
-  if(!session.livemode||new URL(session.url).origin!=="https://checkout.stripe.com")throw Error("Invalid checkout");
+  if(!session.livemode||session.currency!=="usd"||session.amount_total!==quote.total||new URL(session.url).origin!=="https://checkout.stripe.com")throw Error("Invalid checkout");
   return Response.json({url:session.url},{headers:{"Cache-Control":"no-store","Set-Cookie":"qac_order="+owner+"; Path=/api/numerology/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000"}});
  }
  if(!["order","file"].includes(action))return reply({error:"Not found."},404);

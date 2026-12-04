@@ -21,6 +21,9 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install PDF preview renderer
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+
       - name: Build static site
         run: bash scripts/build-site.sh
 
