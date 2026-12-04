@@ -79,7 +79,7 @@
   decline.style.marginLeft = "8px";
   prompt.append(description, allow, decline);
   prompt.hidden = Boolean(choice);
-  document.querySelector("main").before(prompt);
+  (document.querySelector("[data-analytics-anchor]") || document.querySelector("main")).before(prompt);
 
   const settings = document.createElement("button");
   settings.type = "button";

@@ -9,6 +9,14 @@ cp -r born-pages/* public/
 cp -r promo public/
 cp -r angel-numbers love-compatibility-calculator daily-numerology destiny-matrix-calculator name-numerology-calculator public/
 
+preview=public/numerology-calculator/2027-destiny-code-sample.pdf
+node --experimental-default-type=module --input-type=module - "$preview" <<'JS'
+import {writeFileSync} from "node:fs";
+import {report} from "./src/report-generator.js";
+writeFileSync(process.argv[2],report({life:4,year:8,birthday:4},{sample:true}));
+JS
+pdftoppm -scale-to 560 -jpeg -jpegopt quality=88 "$preview" public/numerology-calculator/report-preview
+
 python - <<'PY'
 from datetime import datetime
 from html import escape

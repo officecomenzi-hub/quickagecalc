@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {mkdirSync,writeFileSync} from "node:fs";
 import {deliverCart,handleCart} from "../src/cart-checkout.js";
-import {productIds,quoteCart} from "../src/cart-pricing.js";
+import {productIds,quoteCart,cartPriceIds} from "../src/cart-pricing.js";
 
 const env={CHECKOUT_CART_LIVE_ENABLED:"true",RESEND_API_KEY:"fake"};
 const origin="https://quickagecalc.com";
@@ -28,9 +28,10 @@ const services={
    assert.ok(!JSON.stringify(metadata).includes(input.annualDob));
    assert.ok(!JSON.stringify(metadata).includes(input.name));
    lines=[...body].filter(([key])=>key.endsWith("][price]")).map(([,id])=>({quantity:1,price:{id}}));
-   const quote=quoteCart(Object.keys(JSON.parse(metadata.reports)));
+   assert.equal(metadata.period,"current");
+   const quote=quoteCart(Object.keys(JSON.parse(metadata.reports)),metadata.period);
    order={id:sessionId,livemode:true,mode:"payment",status:"complete",payment_status:"paid",currency:"usd",amount_subtotal:quote.total,amount_total:quote.total,metadata,customer_details:{email:"fixture@example.com"}};
-   return {id:sessionId,livemode:true,url:"https://checkout.stripe.com/fixture"};
+   return {id:sessionId,livemode:true,currency:"usd",amount_total:quote.total,url:"https://checkout.stripe.com/fixture"};
   }
   return path.endsWith("/line_items")?{data:lines,has_more:false}:order;
  },
@@ -80,6 +81,17 @@ try{
   assert.equal(await deliverCart(sessionId,env,services),false);
  }
  assert.equal(sent,15);
+ const status=await handleCart(new Request(origin+"/api/numerology/cart/status"),env,services);
+ assert.deepEqual(await status.json(),{enabled:true,prices:{annual:1990,love:999,matrix:1499,name:499},bundlePrice:3890});
+ for(const period of ["launch","standard"]){
+  const quote=quoteCart(productIds,period);
+  order.metadata.period=period;
+  order.amount_total=order.amount_subtotal=quote.total;
+  lines=cartPriceIds(quote).map(line=>({quantity:1,price:{id:line.price}}));
+  const historical=await handleCart(request("order",{session_id:sessionId,access}),env,services);
+  assert.equal(historical.status,200);
+  assert.equal((await historical.json()).total,quote.total);
+ }
  assert.equal((await handleCart(request("checkout",{products:["annual"],total:799,personalization:input}),{...env,CHECKOUT_CART_LIVE_ENABLED:"false"},services)).status,503);
 }finally{globalThis.fetch=mockFetch}
 console.log("15 checkout, verification, private delivery and download combinations passed");
