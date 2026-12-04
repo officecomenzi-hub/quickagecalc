@@ -1,6 +1,7 @@
 import {handleCart,deliverCart} from "./src/cart-checkout.js";
 import {profile,fromNumbers} from "./src/numerology-engine.js";
 import {report,wallpaper} from "./src/report-generator.js";
+import {purchaseEvent} from "./src/purchase-event.js";
 const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
 const json=(data,status=200)=>Response.json(data,{status,headers});
 const price="price_1UglJUJkPCQ2VHCMn4Rce6Xj";
@@ -54,7 +55,7 @@ let dob, amount;try{({dob,amount}=JSON.parse(raw));profile(dob)}catch{return jso
 if(liveCheckout && amount!==(launchActive?799:2900))return json({error:"The price has changed. Reload the page to review the current price."},409);
 const owner=cookie(req)||token(),hash=await digest(owner),p=profile(dob);
 // Retain only derived numerology numbers, never the original birth date.
-const form=new URLSearchParams({"mode":"payment","line_items[0][price]":liveCheckout?livePrice:price,"line_items[0][quantity]":"1","success_url":u.origin+"/numerology-calculator/success.html?session_id={CHECKOUT_SESSION_ID}","cancel_url":u.origin+"/numerology-calculator/","metadata[qac_product]":"DESTINY2027","metadata[qac_owner]":hash,"metadata[qac_numbers]":[p.life,p.year,p.birthday].join(",")});
+const form=new URLSearchParams({"mode":"payment","line_items[0][price]":liveCheckout?livePrice:price,"line_items[0][quantity]":"1","success_url":u.origin+"/numerology-calculator/success.html#session_id={CHECKOUT_SESSION_ID}","cancel_url":u.origin+"/numerology-calculator/","metadata[qac_product]":"DESTINY2027","metadata[qac_owner]":hash,"metadata[qac_numbers]":[p.life,p.year,p.birthday].join(",")});
 const session=await stripe(liveCheckout?liveEnvironment(env):env,"checkout/sessions",form);if(session.livemode!==liveCheckout||!session.url)return json({error:"Invalid checkout session"},502);
 return Response.json({url:session.url},{headers:{...headers,"Set-Cookie":"qac_order="+owner+"; Path=/api/numerology/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000"}});
 }
@@ -69,7 +70,18 @@ const s=await verified(live?liveEnvironment(env):env,id);if(!s)return json({erro
 const browserOK=owner&&s.metadata.qac_owner===await digest(owner);
 const linkOK=typeof access==="string"&&/^[a-f0-9]{64}$/.test(access)&&access===await signature(env,id);
 if(!browserOK&&!linkOK)return json({error:"Order not found"},403);
-if(path.endsWith("/deliver")){if(!browserOK)return json({error:"Invalid request"},403);await deliver(env,s,"https://quickagecalc.com");return json({sent:true})}
+if(path.endsWith("/deliver")){
+ if(!browserOK)return json({error:"Invalid request"},403);
+ const purchase=live?await purchaseEvent(id,s.amount_total,[
+  {id:"annual",name:"2027 Destiny Code",amount:s.amount_total},
+ ]):null;
+ try{
+  await deliver(env,s,"https://quickagecalc.com");
+  return json({sent:true,purchase});
+ }catch{
+  return json({sent:false,purchase},502);
+ }
+}
 if(!["pdf","svg"].includes(format))return json({error:"Invalid format"},400);
 const p=fromNumbers(...String(s.metadata.qac_numbers||"").split(",").map(Number));const body=format==="pdf"?report(p):wallpaper(p);
 return new Response(body,{headers:{...headers,"Content-Type":format==="pdf"?"application/pdf":"image/svg+xml","Content-Disposition":"attachment; filename=destiny-2027."+format,"Content-Security-Policy":"default-src 'none'; sandbox"}});

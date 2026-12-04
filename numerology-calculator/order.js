@@ -55,15 +55,5 @@ call("order").then(r=>r.json()).then(order=>{
   downloadButton(product.id,"pdf","Download "+product.label+" (PDF)");
   if(product.id==="annual")downloadButton(product.id,"svg","Download phone wallpaper (PNG)");
  }
- // Store deduplication locally. Keep session IDs and personal inputs out of the analytics payload.
- if(!order.fromEmail){
-  try{
-   const marker="qac_converted:"+session_id;
-   if(!sessionStorage.getItem(marker)){
-    sessionStorage.setItem(marker,"1");
-    window.dataLayer=window.dataLayer||[];
-    window.dataLayer.push({event:"qac_purchase_verified",value:order.total/100,currency:"USD"});
-   }
-  }catch{}
- }
+ window.qacPurchaseAnalytics?.track(order.purchase);
 }).catch(error=>{statusText.textContent=error.message});

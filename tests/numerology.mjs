@@ -32,18 +32,63 @@ const checkoutRequest = amount => new Request(base+'checkout',{
 });
 try {
   const sessions = [];
+  let ownerCookie;
+  let ownerHash;
   globalThis.fetch = async (url, options) => {
     assert.equal(url,'https://api.stripe.com/v1/checkout/sessions');
     assert.equal(options.headers.Authorization,'Bearer sk_live_fake');
     sessions.push(options.body.get('line_items[0][price]'));
+    ownerHash ??= options.body.get('metadata[qac_owner]');
+    assert.match(options.body.get('success_url'), /success\.html#session_id=\{CHECKOUT_SESSION_ID\}$/);
     return Response.json({livemode:true,url:'https://checkout.stripe.com/example'});
   };
-  assert.equal((await worker.fetch(checkoutRequest(799),live)).status,200);
+  const checkout = await worker.fetch(checkoutRequest(799),live);
+  assert.equal(checkout.status,200);
+  ownerCookie = checkout.headers.get('set-cookie').split(';')[0];
   Date.now = () => Date.parse('2027-01-01T05:00:00Z');
   assert.equal((await worker.fetch(checkoutRequest(799),live)).status,409);
   assert.equal((await worker.fetch(checkoutRequest(2900),live)).status,200);
   assert.deepEqual(sessions,['price_1UhYdoQuRZe2c5xENjCatoZo','price_1UhYeRQuRZe2c5xEBXcpCvhW']);
   assert.equal((await worker.fetch(checkoutRequest(2900),{...live,STRIPE_LIVE_SECRET_KEY:''})).status,503);
+
+  const orderSession = 'cs_live_fixture';
+  const emailRequest = (session_id, cookie = ownerCookie) => new Request(base+'deliver',{
+    method:'POST', headers:{Origin:'https://quickagecalc.com',Cookie:cookie},
+    body:JSON.stringify({session_id}),
+  });
+  let paid = true;
+  let emailOK = true;
+  globalThis.fetch = async (url) => {
+    const test = url.includes('cs_test_');
+    const priceId = test ? env.STRIPE_PRICE_ID : 'price_1UhYdoQuRZe2c5xENjCatoZo';
+    if (url.endsWith('/line_items')) return Response.json({data:[{price:{id:priceId},quantity:1}]});
+    if (url.includes('/checkout/sessions/')) return Response.json({
+      id: test ? 'cs_test_fixture' : orderSession,
+      livemode: !test, mode:'payment', status:'complete', payment_status:paid?'paid':'unpaid',
+      currency:'usd', amount_total:799, metadata:{qac_product:'DESTINY2027',qac_owner:ownerHash},
+      customer_details:{email:'test@example.com'},
+    });
+    assert.equal(url,'https://api.resend.com/emails');
+    return new Response(null,{status:emailOK?200:502});
+  };
+  const tracked = await (await worker.fetch(emailRequest(orderSession),live)).json();
+  assert.equal(tracked.sent,true);
+  assert.match(tracked.purchase.transaction_id,/^[a-f0-9]{64}$/);
+  assert.equal(tracked.purchase.value,7.99);
+  assert.equal(tracked.purchase.currency,'USD');
+  assert.deepEqual(tracked.purchase.items,[{item_id:'annual',item_name:'2027 Destiny Code',price:7.99,quantity:1}]);
+  assert.ok(!JSON.stringify(tracked.purchase).includes(orderSession));
+  assert.ok(!JSON.stringify(tracked.purchase).includes('@'));
+  emailOK = false;
+  const delayedEmail = await worker.fetch(emailRequest(orderSession),live);
+  assert.equal(delayedEmail.status,502);
+  assert.deepEqual((await delayedEmail.json()).purchase,tracked.purchase);
+  assert.equal((await worker.fetch(emailRequest(orderSession,''),live)).status,403);
+  paid = false;
+  assert.equal((await worker.fetch(emailRequest(orderSession),live)).status,403);
+  paid = true;
+  emailOK = true;
+  assert.deepEqual(await (await worker.fetch(emailRequest('cs_test_fixture'),env)).json(),{sent:true,purchase:null});
 } finally {
   Date.now = realNow;
   globalThis.fetch = fetchBeforeTest;
