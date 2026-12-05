@@ -196,6 +196,10 @@ for path in Path("public").rglob("*.html"):
     if tags and "</head>" in text:
         text = text.replace("</head>", "\n".join(tags) + "\n</head>", 1)
 
+    # Load shared navigation on every public site page, including legacy pages.
+    if '</body>' in text.lower() and not re.search(r'<script\b[^>]*\bsrc=["\'](?:/|https://quickagecalc\.com/)nav\.js(?:\?[^"\']*)?["\']', text, re.IGNORECASE):
+        text = re.sub(r'</body>', '<script src="/nav.js" defer></script>\n</body>', text, count=1, flags=re.IGNORECASE)
+
     path.write_text(text, encoding="utf-8")
 PY
 
