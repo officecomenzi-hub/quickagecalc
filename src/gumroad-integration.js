@@ -19,7 +19,7 @@ export async function verifyGumroadPing(raw, header, secret, nowSeconds=Date.now
   if(typeof secret!=="string"||secret.length<32||typeof header!=="string")return false;
   const fields=Object.fromEntries(header.split(",").map(s=>s.trim().split(/=(.*)/s).slice(0,2)));
   const {t,v1}=fields;
-  if(!/^\\d{10,}$/.test(t||"")||! /^[a-f0-9]{64}$/.test(v1||"") ||
+  if(!/[0-9]{10,}/.test(t||"")||! /^[a-f0-9]{64}$/.test(v1||"") ||
       Math.abs(nowSeconds-Number(t))>300)return false;
   const key=await crypto.subtle.importKey("raw",encoder.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
   const sig=Uint8Array.from(v1.match(/../g),h=>parseInt(h,16));
