@@ -1,4 +1,5 @@
 {
+  // Dedicated configuration for the Gumroad staging Worker and its D1 database.
   "name": "quickagecalc-gumroad-staging",
   "account_id": "6afc03c9cded2c2ed43b2c4fbfa55e4e",
   "main": "gumroad-worker.mjs",
