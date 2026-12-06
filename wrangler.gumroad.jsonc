@@ -1,0 +1,12 @@
+{
+  "name": "quickagecalc-gumroad-staging",
+  "main": "gumroad-worker.mjs",
+  "compatibility_date": "2026-05-02",
+  "workers_dev": true,
+  "d1_databases": [{
+    "binding": "ORDERS",
+    "database_name": "quickagecalc-gumroad-staging",
+    "database_id": "00000000-0000-0000-0000-000000000000",
+    "migrations_dir": "gumroad-migrations"
+  }]
+}
