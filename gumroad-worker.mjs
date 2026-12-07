@@ -40,18 +40,34 @@ async function limitedBody(request) {
   }
 }
 
-// Temporary staging smoke test. Only a signed Gumroad test Ping can create this order.
-const smokeOrigin = "https://quickagecalc-gumroad-staging.officecomenzi.workers.dev";
-const smokeSaleId = "internal-staging-name-report-smoke-20261207";
-const smokeProduct = {type:"name",cents:499};
-async function smokeSale(env,bytes) {
-  if (env.GUMROAD_ORDER_ORIGIN !== smokeOrigin) return null;
-  const email = new URLSearchParams(new TextDecoder().decode(bytes)).get("email");
-  if (!email) return null;
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(email.trim().toLowerCase())));
-  const recipientHash = Array.from(digest,value=>value.toString(16).padStart(2,"0")).join("");
-  if (recipientHash !== "f2e4232240df2105adc4af6b2092652101af1d821f3938a3414f476be284ebc9") return null;
-  return {sale:{id:smokeSaleId,email,price:smokeProduct.cents},product:smokeProduct};
+const reportNames = {
+  annual:"2027 Destiny Code", love:"Love Compatibility Report",
+  matrix:"Destiny Matrix Report", name:"Name Numerology Report", bundle:"Complete Numerology Bundle",
+};
+
+function orderEmail(productType, link) {
+  const name = reportNames[productType];
+  const subject = "Your QuickAgeCalc order: " + name;
+  const instruction = "Open your private order page to personalize your report and download the PDF.";
+  const recovery = "Keep this email. You can use the same private link to download your report again.";
+  const url = link.href.replace(/&/g,"&amp;").replace(/"/g,"&quot;");
+  return {
+    subject,
+    text:`Thank you for your order!\n\n${name}\n\n${instruction}\n${recovery}\n\n${link.href}`,
+    html:`<!doctype html><html lang="en"><body style="margin:0;padding:24px;background:#f5f1f8;font-family:Arial,sans-serif;color:#2b2040">
+      <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden">
+        <div style="background:#2b2040;color:#f6dfa3;padding:18px 26px;font-size:18px;font-weight:bold">QuickAgeCalc</div>
+        <div style="padding:26px">
+          <h1 style="font-size:24px;margin:0 0 16px">Thank you for your order!</h1>
+          <p style="font-size:17px;font-weight:bold;margin:0 0 12px">${name}</p>
+          <p style="line-height:1.55;margin:0 0 20px">${instruction}</p>
+          <p style="margin:0 0 24px"><a href="${url}" style="display:inline-block;background:#62428c;color:#fff;text-decoration:none;padding:13px 20px;border-radius:7px;font-weight:bold">Open my report</a></p>
+          <p style="line-height:1.55;margin:0 0 10px">${recovery}</p>
+          <p style="font-size:13px;line-height:1.55;margin:0"><a href="${url}" style="color:#62428c">Open your private order page if the button does not work.</a></p>
+        </div>
+      </div>
+    </body></html>`,
+  };
 }
 
 async function handlePing(request,env,fetcher,now) {
@@ -64,11 +80,8 @@ async function handlePing(request,env,fetcher,now) {
   if (!await verifyGumroadPing(bytes,signature,env.GUMROAD_PING_SECRET,now/1000)) return denied();
   const ping = parseGumroadPing(new TextDecoder().decode(bytes));
   if (!ping) return json({error:"Invalid Ping."},400);
-  if (ping.resource !== "sale") return json({ok:true});
-  const verified = ping.test ? await smokeSale(env,bytes)
-    : await fetchVerifiedGumroadSale(ping.saleId,env.GUMROAD_API_TOKEN,fetcher);
-  if (!verified) return json({ok:true});
-  const {sale,product} = verified;
+  if (ping.test || ping.resource !== "sale") return json({ok:true});
+  const {sale,product} = await fetchVerifiedGumroadSale(ping.saleId,env.GUMROAD_API_TOKEN,fetcher);
   if (typeof sale.email !== "string" || !sale.email || !Number.isInteger(sale.price) || sale.price <= 0) {
     return json({error:"Order is missing its paid amount or email."},422);
   }
@@ -84,25 +97,16 @@ async function handlePing(request,env,fetcher,now) {
   }
   const link = new URL("/order",env.GUMROAD_ORDER_ORIGIN);
   link.hash = new URLSearchParams({sale:sale.id,access:await accessSignature(env.GUMROAD_LINK_SECRET,sale.id)});
-  const apiKey = env.RESEND_API_KEY.trim();
-  if (ping.test && !/^re_[A-Za-z0-9_-]+$/.test(apiKey)) return json({error:"Invalid staging Resend key format."},422);
   const sent = await fetcher("https://api.resend.com/emails",{
     method:"POST",redirect:"manual",headers:{
-      Authorization:"Bearer " + apiKey,
+      Authorization:"Bearer " + env.RESEND_API_KEY,
       "Content-Type":"application/json","Idempotency-Key":"gumroad-order/" + sale.id,
     },
     body:JSON.stringify({
       from:"QuickAgeCalc <reports@quickagecalc.com>",to:[sale.email],
-      subject:"Personalize your QuickAgeCalc order",
-      text:"Use this private link to personalize your order and download your reports. Keep it for future downloads.\n\n" + link.href,
+      ...orderEmail(product.type,link),
     }),
-  }).catch(error=>{
-    if (!ping.test) throw error;
-    console.error("Staging Resend request failed", error.name);
-    return null;
   });
-  if (!sent) return json({error:"Staging Worker could not reach Resend."},424);
-  if (!sent.ok && ping.test) return json({error:"Test email rejected by Resend."},sent.status >= 300 && sent.status < 400 ? 409 : sent.status === 502 ? 503 : sent.status);
   if (!sent.ok) throw Error("Order email failed");
   await env.ORDERS.prepare("UPDATE gumroad_orders SET sent = 1 WHERE sale_id = ?").bind(sale.id).run();
   return json({ok:true});
@@ -127,11 +131,7 @@ async function handleOrder(request,env,path,fetcher) {
   if (!order) return denied();
   // Recheck Gumroad for every access so a refund or dispute stops future downloads.
   let verified;
-  try {
-    verified = env.GUMROAD_ORDER_ORIGIN === smokeOrigin && input.sale === smokeSaleId
-      ? {sale:{price:smokeProduct.cents},product:smokeProduct}
-      : await fetchVerifiedGumroadSale(input.sale,env.GUMROAD_API_TOKEN,fetcher);
-  }
+  try { verified = await fetchVerifiedGumroadSale(input.sale,env.GUMROAD_API_TOKEN,fetcher); }
   catch { return denied(); }
   if (verified.product.type !== order.product_type || !Number.isInteger(verified.sale.price) || verified.sale.price <= 0) return denied();
   const products = gumroadReportProducts(order.product_type);
