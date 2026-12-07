@@ -57,9 +57,9 @@
   <p><a href="2027-destiny-code-sample.pdf">Open the three-page sample PDF</a></p>
 </section>
 <section class="panel" id="free-calculator"><h2>Free 2027 Numerology Calculator</h2><p>Find your 2027 Personal Year and Life Path from your birth date.</p><form id="calc"><label for="dob">Date of birth</label><input id="dob" type="date" required min="0001-01-01"><label for="birthname">Full birth name (optional, for name numerology)</label><input id="birthname" type="text" maxlength="160" placeholder="Your full birth name" autocomplete="off"><button type="submit">Reveal my 2027 code</button></form><small>Free calculations run in your browser. Your birth details are not submitted by this calculator.</small><p class="notice">Numerology is intended for entertainment and self-reflection only. It does not predict or guarantee future events.</p></section>
-<section id="results" class="panel" hidden aria-live="polite"><div class="eyebrow">Your personal reading</div><h2 id="code"></h2><div class="grid" id="numbers"></div><h3 id="theme"></h3><p id="reading"></p><h3>Your 2027 Destiny Map</h3><svg id="wheel" class="wheel" viewBox="0 0 360 360" role="img" aria-label="Personal numerology month wheel"></svg><p id="preview"></p><p><strong>Your 2027 mantra:</strong> <span id="mantra"></span></p><button id="share" type="button">Download my free share card</button><small>Share your number, not your birth date.</small></section>
+<section id="results" class="panel" hidden aria-live="polite"><div class="eyebrow">Your personal reading</div><h2 id="code"></h2><div class="grid" id="numbers"></div><h3 id="theme"></h3><p id="reading"></p><h3>Your 2027 Destiny Map</h3><svg id="wheel" class="wheel" viewBox="0 0 360 360" role="img" aria-label="Personal numerology month wheel"></svg><p id="preview"></p><p><strong>Your 2027 mantra:</strong> <span id="mantra"></span></p><button id="share" type="button">Download my free share card</button><small>Share your number, not your birth date.</small><p>Want to explore all 12 months? <a id="results-report-link" href="#purchase">Get your personalized 2027 Destiny Code PDF</a>.</p></section>
 
-<section class="panel" id="collection"><div class="eyebrow">Premium collection</div><h2>Build your own numerology collection</h2><p>Select individual reports or get all four as the Complete Numerology Bundle for <strong>$38.90 USD</strong>.</p><div id="qac-cart"></div><noscript>Enable JavaScript to preview your order.</noscript><p><small>Personalization details are used to calculate your reports. Only the derived numbers are stored with your Stripe order.</small></p></section><script src="/numerology-calculator/collection.js" defer></script><section class="panel" aria-labelledby="related-calculators">
+<section class="panel" id="collection"><div class="eyebrow">Premium collection</div><h2>Build your own numerology collection</h2><p>Select individual reports or select all four for the Complete Numerology Bundle. The checkout total appears below.</p><div id="qac-cart"></div><noscript>Enable JavaScript to preview your order.</noscript><p><small>Personalization details are used to calculate your reports. Only the derived numbers are stored with your Stripe order.</small></p></section><script src="/numerology-calculator/collection.js" defer></script><section class="panel" aria-labelledby="related-calculators">
 <h2 id="related-calculators">Explore more numerology calculators</h2>
 <ul>
   <li><a href="/daily-numerology/">Find your Personal Day</a>. Calculate your personal year, month and day for today.</li>
@@ -109,6 +109,9 @@ fetch('/api/numerology/status', {cache: 'no-store'})
   })
   .catch(() => { status.textContent = 'Checkout is temporarily unavailable. Please try again later.'; });
 
+$('results-report-link').addEventListener('click', () => {
+  $('purchase').open = true;
+});
 $('purchase-form').addEventListener('submit', async event => {
   event.preventDefault();
   if (!checkoutMode || checkout.disabled) return;
