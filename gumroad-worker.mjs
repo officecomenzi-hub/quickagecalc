@@ -84,9 +84,11 @@ async function handlePing(request,env,fetcher,now) {
   }
   const link = new URL("/order",env.GUMROAD_ORDER_ORIGIN);
   link.hash = new URLSearchParams({sale:sale.id,access:await accessSignature(env.GUMROAD_LINK_SECRET,sale.id)});
+  const apiKey = env.RESEND_API_KEY.trim();
+  if (ping.test && !/^re_[A-Za-z0-9_-]+$/.test(apiKey)) return json({error:"Invalid staging Resend key format."},422);
   const sent = await fetcher("https://api.resend.com/emails",{
     method:"POST",redirect:"error",headers:{
-      Authorization:"Bearer " + env.RESEND_API_KEY,
+      Authorization:"Bearer " + apiKey,
       "Content-Type":"application/json","Idempotency-Key":"gumroad-order/" + sale.id,
     },
     body:JSON.stringify({
@@ -94,8 +96,12 @@ async function handlePing(request,env,fetcher,now) {
       subject:"Personalize your QuickAgeCalc order",
       text:"Use this private link to personalize your order and download your reports. Keep it for future downloads.\n\n" + link.href,
     }),
+  }).catch(error=>{
+    if (!ping.test) throw error;
+    return null;
   });
-  if (!sent.ok && ping.test) return json({error:"Test email rejected by Resend."},sent.status);
+  if (!sent) return json({error:"Staging Worker could not reach Resend."},424);
+  if (!sent.ok && ping.test) return json({error:"Test email rejected by Resend."},sent.status === 502 ? 503 : sent.status);
   if (!sent.ok) throw Error("Order email failed");
   await env.ORDERS.prepare("UPDATE gumroad_orders SET sent = 1 WHERE sale_id = ?").bind(sale.id).run();
   return json({ok:true});
