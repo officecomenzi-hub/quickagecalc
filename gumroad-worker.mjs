@@ -40,6 +40,20 @@ async function limitedBody(request) {
   }
 }
 
+// Temporary staging smoke test. Only a signed Gumroad test Ping can create this order.
+const smokeOrigin = "https://quickagecalc-gumroad-staging.officecomenzi.workers.dev";
+const smokeSaleId = "internal-staging-name-report-smoke-20261207";
+const smokeProduct = {type:"name",cents:499};
+async function smokeSale(env,bytes) {
+  if (env.GUMROAD_ORDER_ORIGIN !== smokeOrigin) return null;
+  const email = new URLSearchParams(new TextDecoder().decode(bytes)).get("email");
+  if (!email) return null;
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(email.trim().toLowerCase())));
+  const recipientHash = Array.from(digest,value=>value.toString(16).padStart(2,"0")).join("");
+  if (recipientHash !== "f2e4232240df2105adc4af6b2092652101af1d821f3938a3414f476be284ebc9") return null;
+  return {sale:{id:smokeSaleId,email,price:smokeProduct.cents},product:smokeProduct};
+}
+
 async function handlePing(request,env,fetcher,now) {
   if (!request.headers.get("Content-Type")?.startsWith("application/x-www-form-urlencoded")) {
     return json({error:"Unsupported Ping format."},415);
@@ -50,8 +64,11 @@ async function handlePing(request,env,fetcher,now) {
   if (!await verifyGumroadPing(bytes,signature,env.GUMROAD_PING_SECRET,now/1000)) return denied();
   const ping = parseGumroadPing(new TextDecoder().decode(bytes));
   if (!ping) return json({error:"Invalid Ping."},400);
-  if (ping.test || ping.resource !== "sale") return json({ok:true});
-  const {sale,product} = await fetchVerifiedGumroadSale(ping.saleId,env.GUMROAD_API_TOKEN,fetcher);
+  if (ping.resource !== "sale") return json({ok:true});
+  const verified = ping.test ? await smokeSale(env,bytes)
+    : await fetchVerifiedGumroadSale(ping.saleId,env.GUMROAD_API_TOKEN,fetcher);
+  if (!verified) return json({ok:true});
+  const {sale,product} = verified;
   if (typeof sale.email !== "string" || !sale.email || !Number.isInteger(sale.price) || sale.price <= 0) {
     return json({error:"Order is missing its paid amount or email."},422);
   }
@@ -102,7 +119,11 @@ async function handleOrder(request,env,path,fetcher) {
   if (!order) return denied();
   // Recheck Gumroad for every access so a refund or dispute stops future downloads.
   let verified;
-  try { verified = await fetchVerifiedGumroadSale(input.sale,env.GUMROAD_API_TOKEN,fetcher); }
+  try {
+    verified = env.GUMROAD_ORDER_ORIGIN === smokeOrigin && input.sale === smokeSaleId
+      ? {sale:{price:smokeProduct.cents},product:smokeProduct}
+      : await fetchVerifiedGumroadSale(input.sale,env.GUMROAD_API_TOKEN,fetcher);
+  }
   catch { return denied(); }
   if (verified.product.type !== order.product_type || !Number.isInteger(verified.sale.price) || verified.sale.price <= 0) return denied();
   const products = gumroadReportProducts(order.product_type);
