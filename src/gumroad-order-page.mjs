@@ -94,7 +94,7 @@ input{display:block;width:100%;margin-top:.25rem}button{display:block;margin:.75
 </style>
 <main><h1>Your QuickAgeCalc order</h1><p role="status">Opening your order…</p>
 <form hidden></form><div id="reports"></div></main>
-<script nonce="${nonce}">(${initializeOrderPage.toString()})();</script></html>`,{headers:{
+<script nonce="${nonce}">const __name = (fn) => fn; (${initializeOrderPage.toString()})();</script></html>`,{headers:{
     ...headers,"Content-Type":"text/html; charset=utf-8",
     "Content-Security-Policy":`default-src 'none'; connect-src 'self'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`,
   }});
