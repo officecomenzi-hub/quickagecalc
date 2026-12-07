@@ -95,6 +95,7 @@ async function handlePing(request,env,fetcher,now) {
       text:"Use this private link to personalize your order and download your reports. Keep it for future downloads.\n\n" + link.href,
     }),
   });
+  if (!sent.ok && ping.test) return json({error:"Test email rejected by Resend."},sent.status);
   if (!sent.ok) throw Error("Order email failed");
   await env.ORDERS.prepare("UPDATE gumroad_orders SET sent = 1 WHERE sale_id = ?").bind(sale.id).run();
   return json({ok:true});
