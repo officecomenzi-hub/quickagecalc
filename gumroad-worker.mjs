@@ -87,7 +87,7 @@ async function handlePing(request,env,fetcher,now) {
   const apiKey = env.RESEND_API_KEY.trim();
   if (ping.test && !/^re_[A-Za-z0-9_-]+$/.test(apiKey)) return json({error:"Invalid staging Resend key format."},422);
   const sent = await fetcher("https://api.resend.com/emails",{
-    method:"POST",redirect:"error",headers:{
+    method:"POST",redirect:"manual",headers:{
       Authorization:"Bearer " + apiKey,
       "Content-Type":"application/json","Idempotency-Key":"gumroad-order/" + sale.id,
     },
@@ -98,10 +98,11 @@ async function handlePing(request,env,fetcher,now) {
     }),
   }).catch(error=>{
     if (!ping.test) throw error;
+    console.error("Staging Resend request failed", error.name);
     return null;
   });
   if (!sent) return json({error:"Staging Worker could not reach Resend."},424);
-  if (!sent.ok && ping.test) return json({error:"Test email rejected by Resend."},sent.status === 502 ? 503 : sent.status);
+  if (!sent.ok && ping.test) return json({error:"Test email rejected by Resend."},sent.status >= 300 && sent.status < 400 ? 409 : sent.status === 502 ? 503 : sent.status);
   if (!sent.ok) throw Error("Order email failed");
   await env.ORDERS.prepare("UPDATE gumroad_orders SET sent = 1 WHERE sale_id = ?").bind(sale.id).run();
   return json({ok:true});
@@ -153,7 +154,7 @@ async function handleOrder(request,env,path,fetcher) {
   }});
 }
 
-export async function handleRequest(request,env,fetcher=fetch,now=Date.now()) {
+export async function handleRequest(request,env,fetcher=(input,init)=>globalThis.fetch(input,init),now=Date.now()) {
   const {origin,pathname} = new URL(request.url);
   if (origin !== env.GUMROAD_ORDER_ORIGIN || !origin.startsWith("https://")) return json({error:"Not found."},404);
   if (request.method === "GET" && pathname === "/order") return orderPage(headers);
