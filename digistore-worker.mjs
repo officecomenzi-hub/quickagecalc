@@ -78,10 +78,11 @@ export async function verifyDigistoreSignature(params, secret) {
   const supplied = values.get("sha_sign")?.[1];
   if (!/^[a-f0-9]{128}$/i.test(supplied ?? "")) return false;
   values.delete("sha_sign");
-  const input = [...values.keys()].sort().map(key => {
-    const [name, value] = values.get(key);
-    return name + "=" + value + secret;
-  }).join("");
+  const input = [...values.values()]
+    .filter(([, value]) => value !== "")
+    .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
+    .map(([name, value]) => name + "=" + value + secret)
+    .join("");
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-512", encoder.encode(input)));
   let difference = 0;
   for (let i = 0; i < digest.length; i++) {
