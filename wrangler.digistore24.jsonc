@@ -1,0 +1,21 @@
+{
+  "name": "quickagecalc-digistore24-staging",
+  "account_id": "6afc03c9cded2c2ed43b2c4fbfa55e4e",
+  "main": "digistore-worker.mjs",
+  "compatibility_date": "2026-05-02",
+  "workers_dev": true,
+  "vars": {
+    "DIGISTORE_ORDER_ORIGIN": "https://quickagecalc-digistore24-staging.officecomenzi.workers.dev",
+    "DIGISTORE_MODE": "test",
+    "DIGISTORE_MERCHANT_NAME": "officecomenzif6b1"
+  },
+  "d1_databases": [
+    {
+      "binding": "ORDERS",
+      "database_name": "quickagecalc-digistore24-staging",
+      "database_id": "5f3ab469-b274-4d54-b095-65965dbb915b",
+      "migrations_dir": "digistore-migrations"
+    }
+  ],
+  "keep_vars": true
+}
