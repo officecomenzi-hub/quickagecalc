@@ -97,8 +97,10 @@ async function handleIpn(request, env, fetcher, now) {
   const bytes = await limitedBody(request);
   if (!bytes) return json({error:"Invalid IPN body."},400);
   const fields = new URLSearchParams(new TextDecoder().decode(bytes));
-  if (!await verifyDigistoreSignature(fields,env.DIGISTORE_IPN_SECRET) ||
-      fields.get("merchant_id") !== env.DIGISTORE_MERCHANT_ID) return denied();
+  const merchantMatches = env.DIGISTORE_MERCHANT_ID
+    ? fields.get("merchant_id") === env.DIGISTORE_MERCHANT_ID
+    : fields.get("merchant_name") === env.DIGISTORE_MERCHANT_NAME;
+  if (!merchantMatches || !await verifyDigistoreSignature(fields,env.DIGISTORE_IPN_SECRET)) return denied();
   const event = fields.get("event");
   const mode = fields.get("api_mode");
   if (event === "connection_test" && mode === "test") return acknowledge();
@@ -182,7 +184,7 @@ export async function handleRequest(request,env,fetcher=(input,init)=>globalThis
   if (origin !== env.DIGISTORE_ORDER_ORIGIN || !origin.startsWith("https://")) return json({error:"Not found."},404);
   if (request.method === "GET" && pathname === "/order") return orderPage(headers);
   if (request.method !== "POST") return json({error:"Not found."},404);
-  if (!env.ORDERS || !env.DIGISTORE_MERCHANT_ID || !["test","live"].includes(env.DIGISTORE_MODE) || !env.RESEND_API_KEY ||
+  if (!env.ORDERS || !(env.DIGISTORE_MERCHANT_ID || env.DIGISTORE_MERCHANT_NAME) || !["test","live"].includes(env.DIGISTORE_MODE) || !env.RESEND_API_KEY ||
       (env.DIGISTORE_LINK_SECRET?.length ?? 0) < 32 || (env.DIGISTORE_IPN_SECRET?.length ?? 0) < 32 ||
       env.DIGISTORE_LINK_SECRET === env.DIGISTORE_IPN_SECRET) return json({error:"Service unavailable."},503);
   try {
