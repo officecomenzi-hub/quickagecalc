@@ -1,0 +1,10 @@
+{
+  "name": "quickagecalc-clickbank-staging",
+  "main": "clickbank-worker.mjs",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": true,
+  "vars": {
+    "CLICKBANK_MODE": "test",
+    "CLICKBANK_CHECKOUT_ENABLED": "false"
+  }
+}
