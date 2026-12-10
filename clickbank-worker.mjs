@@ -168,7 +168,9 @@ async function handleOrder(request,env,path) {
 
 export async function handleRequest(request,env,fetcher=(input,init)=>globalThis.fetch(input,init),now=Date.now()) {
   const {origin,pathname,search,searchParams} = new URL(request.url);
-  if (origin !== env.CLICKBANK_ORDER_ORIGIN || !origin.startsWith("https://")) return json({error:"Not found."},404);
+  const isNotification = request.method === "POST" && pathname === "/api/ins/" + env.CLICKBANK_INS_PATH_TOKEN;
+  const expectedOrigin = isNotification ? env.CLICKBANK_INS_ORIGIN ?? env.CLICKBANK_ORDER_ORIGIN : env.CLICKBANK_ORDER_ORIGIN;
+  if (origin !== expectedOrigin || !origin.startsWith("https://")) return json({error:"Not found."},404);
   if (request.method === "GET" && pathname === "/order") return orderPage(headers);
   if (request.method === "GET" && pathname === "/thank-you" && search) {
     // Fulfillment uses the INS notification. Do not retain return parameters in the visible URL.
@@ -185,7 +187,7 @@ export async function handleRequest(request,env,fetcher=(input,init)=>globalThis
     return json({error:"Service unavailable."},503);
   }
   try {
-    if (pathname === "/api/ins/" + env.CLICKBANK_INS_PATH_TOKEN) return await handleIns(request,env,fetcher,now);
+    if (isNotification) return await handleIns(request,env,fetcher,now);
     if (["/api/order","/api/personalize","/api/file"].includes(pathname)) {
       return await handleOrder(request,env,pathname);
     }
