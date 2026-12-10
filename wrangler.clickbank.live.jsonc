@@ -1,0 +1,19 @@
+{
+  "name": "quickagecalc-clickbank-live",
+  "main": "clickbank-worker.mjs",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": true,
+  "vars": {
+    "CLICKBANK_MODE": "live",
+    "CLICKBANK_CHECKOUT_ENABLED": "false",
+    "CLICKBANK_ORDER_ORIGIN": "https://quickagecalc-clickbank-live.officecomenzi.workers.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "ORDERS",
+      "database_name": "quickagecalc-clickbank-live",
+      "database_id": "2eeb62ae-2fdc-4b2e-8963-e87fdcbc652b",
+      "migrations_dir": "clickbank-migrations"
+    }
+  ]
+}
