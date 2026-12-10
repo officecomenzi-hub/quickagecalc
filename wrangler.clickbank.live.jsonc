@@ -6,7 +6,8 @@
   "vars": {
     "CLICKBANK_MODE": "live",
     "CLICKBANK_CHECKOUT_ENABLED": "true",
-    "CLICKBANK_ORDER_ORIGIN": "https://clickbank.quickagecalc.com"
+    "CLICKBANK_ORDER_ORIGIN": "https://reports.quickagecalc.com",
+    "CLICKBANK_INS_ORIGIN": "https://clickbank.quickagecalc.com"
   },
   "d1_databases": [
     {
