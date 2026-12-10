@@ -5,6 +5,16 @@
   "workers_dev": true,
   "vars": {
     "CLICKBANK_MODE": "test",
-    "CLICKBANK_CHECKOUT_ENABLED": "false"
-  }
+    "CLICKBANK_CHECKOUT_ENABLED": "false",
+    "CLICKBANK_ORDER_ORIGIN": "https://quickagecalc-clickbank-staging.officecomenzi.workers.dev",
+    "CLICKBANK_TEST_EMAIL": "officecomenzi@gmail.com"
+  },
+  "d1_databases": [
+    {
+      "binding": "ORDERS",
+      "database_name": "quickagecalc-clickbank-staging",
+      "database_id": "dc0349b5-91ea-43db-95ff-c5613d857e26",
+      "migrations_dir": "clickbank-migrations"
+    }
+  ]
 }
