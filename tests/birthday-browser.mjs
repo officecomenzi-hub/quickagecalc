@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import {createServer} from "node:http";
+import {readFile,mkdir} from "node:fs/promises";
+import {resolve,extname} from "node:path";
+import {chromium} from "playwright";
+
+const cardPath="/birthday-in-numbers/magical-card/";
+const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8"};
+const server=createServer(async(req,res)=>{
+ const url=new URL(req.url,"http://localhost");
+ if(url.pathname==="/api/numerology/birthday/status"){res.setHeader("Content-Type","application/json");res.end(JSON.stringify({enabled:false,amount:299,currency:"usd"}));return}
+ if(url.pathname==="/api/numerology/birthday/order"){res.writeHead(403,{"Content-Type":"application/json"});res.end(JSON.stringify({error:"Order not found."}));return}
+ try{
+ const rel=url.pathname.startsWith("/birthday-in-numbers/")?"born-pages"+url.pathname:url.pathname;
+ const path=resolve("."+ (rel.endsWith("/")?rel+"index.html":rel));
+ if(!path.startsWith(process.cwd()+"/"))throw Error("bad path");
+ const body=await readFile(path);res.writeHead(200,{"Content-Type":types[extname(path)]||"application/octet-stream"});res.end(body);
+ }catch{res.writeHead(404);res.end()}
+});
+await new Promise(r=>server.listen(0,"127.0.0.1",r));
+const origin="http://127.0.0.1:"+server.address().port;
+const browser=await chromium.launch({headless:true});
+await mkdir("birthday-visual-samples",{recursive:true});
+try{
+ for(const [label,width,height] of [["desktop",1440,1000],["mobile",390,844],["small-mobile",320,700]]){
+  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  await page.route("https://**/*",route=>route.abort());
+  await page.goto(origin+cardPath);
+  await page.locator("#birth").fill("1978-02-13");
+  await page.locator("#asof").fill("2026-12-12");
+  await page.locator("#generate").click();
+  await page.waitForFunction(()=>document.querySelector("#days").textContent==="17,834");
+  await page.waitForTimeout(3300);
+  assert.equal(await page.locator("#seconds").innerText(),"1,540,857,600");
+  assert.equal(await page.locator("#chinese").innerText(),"Earth Horse");
+  assert.equal(await page.locator("#countdown").innerText(),"63");
+  assert.equal(await page.locator("#buy").isDisabled(),true);
+  assert.equal(await page.locator(".magic-confetti").count(),44);
+  assert.equal(await page.locator(".magic-particle").count(),42);
+  const state=await page.evaluate(()=>({viewport:innerWidth,scroll:document.documentElement.scrollWidth,lid:getComputedStyle(document.querySelector(".gift-lid")).transform,cake:getComputedStyle(document.querySelector(".gift-cake")).opacity,flame:getComputedStyle(document.querySelector(".gift-flame")).opacity}));
+  assert.ok(state.scroll<=state.viewport+1,JSON.stringify(state));
+  assert.notEqual(state.lid,"none");assert.ok(Number(state.cake)>.95);assert.ok(Number(state.flame)>.95);
+  await page.screenshot({path:"birthday-visual-samples/"+label+".png",fullPage:true,animations:"allow"});
+  await page.locator("#wish").click();assert.equal(await page.locator("#wish").innerText(),"Wish made!");
+  await page.locator("#replay").click();assert.equal(await page.locator("#wish").innerText(),"Make a wish");
+  await page.locator("#birth").fill("2019-09-16");await page.locator("#asof").fill("2026-09-17");
+  assert.equal(await page.locator("#days").innerText(),"2,558");
+  assert.equal(await page.locator("#seconds").innerText(),"221,011,200");
+  assert.deepEqual(errors,[]);
+  await page.close();
+ }
+ const privatePage=await browser.newPage();await privatePage.route("https://**/*",route=>route.abort());
+ await privatePage.goto(origin+cardPath+"#session_id=cs_live_TEST&access=private_test");
+ await privatePage.waitForFunction(()=>document.querySelector("#payNote").textContent==="Order not found.");
+ assert.equal(await privatePage.locator("#qac-share-panel").count(),0);
+ await privatePage.close();
+ console.log("Birthday Chromium layout, calculations, animation, replay and private link checks passed.");
+}finally{await browser.close();await new Promise(r=>server.close(r))}
