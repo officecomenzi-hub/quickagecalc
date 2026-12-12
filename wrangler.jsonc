@@ -17,6 +17,7 @@
     "CHECKOUT_TEST_ENABLED": "true",
     "CHECKOUT_LIVE_ENABLED": "true",
     "CHECKOUT_CART_LIVE_ENABLED": "true",
+    "STRIPE_BIRTHDAY_PRICE_ID": "price_1UlownQuRZe2c5xEcg3dOzzi",
     "CHECKOUT_BIRTHDAY_LIVE_ENABLED": "false"
   }
 }
