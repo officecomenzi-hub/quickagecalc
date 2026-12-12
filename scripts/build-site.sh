@@ -136,7 +136,7 @@ for path in Path("public").rglob("*.html"):
     if 'id="qac-hide-ad-placeholders"' not in text and "</head>" in text:
         text = text.replace("</head>", ad_placeholder_style + "\n</head>", 1)
 
-    if not set(path.parts).intersection({'numerology-calculator','angel-numbers','love-compatibility-calculator','daily-numerology','destiny-matrix-calculator','name-numerology-calculator'}) and 'id="qac-ga4"' not in text and measurement_id not in text and "</head>" in text:
+    if not set(path.parts).intersection({'numerology-calculator','angel-numbers','love-compatibility-calculator','daily-numerology','destiny-matrix-calculator','name-numerology-calculator','magical-card'}) and 'id="qac-ga4"' not in text and measurement_id not in text and "</head>" in text:
         text = text.replace("</head>", analytics_tag + "\n</head>", 1)
 
     if path.as_posix() == 'public/index.html':
