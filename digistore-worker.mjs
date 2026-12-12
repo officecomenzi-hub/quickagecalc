@@ -209,7 +209,7 @@ export async function handleRequest(request,env,fetcher=(input,init)=>globalThis
   const {origin,pathname} = new URL(request.url);
   if (origin !== env.DIGISTORE_ORDER_ORIGIN || !origin.startsWith("https://")) return json({error:"Not found."},404);
   if (request.method === "GET" && pathname === "/order") return orderPage(headers);
-  if (request.method === "GET" && pathname === "/order-delivery") return deliveryInstructions();
+  if (["GET","POST"].includes(request.method) && pathname === "/order-delivery") return deliveryInstructions();
   if (request.method !== "POST") return json({error:"Not found."},404);
   if (!env.ORDERS || !(env.DIGISTORE_MERCHANT_ID || env.DIGISTORE_MERCHANT_NAME) || !["test","live"].includes(env.DIGISTORE_MODE) || !env.RESEND_API_KEY ||
       (env.DIGISTORE_LINK_SECRET?.length ?? 0) < 32 || (env.DIGISTORE_IPN_SECRET?.length ?? 0) < 32 ||
