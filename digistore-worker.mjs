@@ -180,17 +180,23 @@ async function handleOrder(request,env,path) {
   }});
 }
 
-function deliveryInstructions() {
+function digistorePage(title, content) {
   return new Response(`<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Get your 2027 Destiny Code | QuickAgeCalc</title>
+  <title>${title} | QuickAgeCalc</title>
 </head>
 <body>
-  <main>
+  <main>${content}</main>
+</body>
+</html>`,{headers:{...headers,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'; base-uri 'none'"}});
+}
+
+function deliveryInstructions() {
+  return digistorePage("Get your 2027 Destiny Code", `
     <h1>Get your 2027 Destiny Code</h1>
     <p>After your payment is confirmed, QuickAgeCalc sends a private link to the address you used at checkout.</p>
     <ol>
@@ -200,15 +206,30 @@ function deliveryInstructions() {
     </ol>
     <p>If you can't find the email, check your spam folder. For help, email <a href="mailto:officecomenzi@gmail.com">officecomenzi@gmail.com</a> and include your Digistore24 order ID.</p>
     <p>The debit will be performed by Digistore24.com.</p>
-  </main>
-</body>
-</html>`,{headers:{...headers,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'; base-uri 'none'"}});
+    <p>Your credit card statement will show a charge from Digistore24.</p>`);
+}
+
+function productPage() {
+  return digistorePage("2027 Destiny Code Numerology Report", `
+    <h1>2027 Destiny Code Numerology Report</h1>
+    <p>A personalized English-language PDF for reflecting on the year ahead, plus a downloadable phone wallpaper.</p>
+    <ul>
+      <li>Your Life Path and 2027 Personal Year, based on the birth date you provide after purchase.</li>
+      <li>Twelve monthly readings and a symbolic daily calendar.</li>
+      <li>Reflection prompts for relationships, work, and money.</li>
+    </ul>
+    <p>After payment, QuickAgeCalc emails a private personalization link. Enter your birth date to generate the report and download both digital files.</p>
+    <p>Numerology is a symbolic tool for entertainment and reflection.</p>
+    <p>$19.90 USD before applicable tax, one-time payment.</p>
+    <p><a href="https://www.checkout-ds24.com/product/785424">Continue to Digistore24 checkout</a></p>
+    <p>Product support: <a href="mailto:officecomenzi@gmail.com">officecomenzi@gmail.com</a></p>`);
 }
 
 export async function handleRequest(request,env,fetcher=(input,init)=>globalThis.fetch(input,init),now=Date.now()) {
   const {origin,pathname} = new URL(request.url);
   if (origin !== env.DIGISTORE_ORDER_ORIGIN || !origin.startsWith("https://")) return json({error:"Not found."},404);
   if (request.method === "GET" && pathname === "/order") return orderPage(headers);
+  if (request.method === "GET" && pathname === "/2027-destiny-code") return productPage();
   if (["GET","POST"].includes(request.method) && pathname === "/order-delivery") return deliveryInstructions();
   if (request.method !== "POST") return json({error:"Not found."},404);
   if (!env.ORDERS || !(env.DIGISTORE_MERCHANT_ID || env.DIGISTORE_MERCHANT_NAME) || !["test","live"].includes(env.DIGISTORE_MODE) || !env.RESEND_API_KEY ||
