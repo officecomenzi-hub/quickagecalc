@@ -1,3 +1,4 @@
+import {handleBirthday,deliverBirthday} from "./src/birthday-checkout.js";
 import {handleCart,deliverCart} from "./src/cart-checkout.js";
 import {profile,fromNumbers} from "./src/numerology-engine.js";
 import {report,wallpaper} from "./src/report-generator.js";
@@ -35,6 +36,10 @@ const cartServices={
  signature:id=>signature(env,"cart:"+id),
  stripe:(route,body)=>stripe(liveEnvironment(env),route,body),
 };
+const birthdayServices={...cartServices,signature:id=>signature(env,"birthday:"+id)};
+if(path.startsWith("/api/numerology/birthday/")){
+ try{return await handleBirthday(req,env,birthdayServices)}catch{return json({error:"Unable to process this birthday order."},502)}
+}
 if(path.startsWith("/api/numerology/cart/")){
  try{return await handleCart(req,env,cartServices)}catch{return json({error:"Unable to process this order."},502)}
 }
@@ -42,7 +47,7 @@ if(path==="/api/numerology/status"&&req.method==="GET")return json({enabled:chec
 
 if(path==="/api/numerology/checkout"&&!checkoutEnabled)return json({error:"Checkout is not available."},503);
 try{
-if(path==="/api/numerology/webhook"&&req.method==="POST"){const raw=await req.text();if(raw.length>262144)return json({error:"Invalid signature"},400);const event=JSON.parse(raw);const live=event.livemode===true;const paymentEnv=live?liveEnvironment(env):env;if(!(live?liveReady(env):fulfillmentConfigured(env))||!await webhookValid(paymentEnv,raw,req.headers.get("Stripe-Signature")))return json({error:"Invalid signature"},400);if(event.type!=="checkout.session.completed")return json({received:true});const obj=event.data?.object;if(live&&obj?.metadata?.qac_product==="NUMEROLOGY_CART_V1"){if(!await deliverCart(obj.id,env,cartServices))return json({error:"Payment not verified"},409);return json({received:true})}if(obj?.metadata?.qac_product!=="DESTINY2027")return json({received:true});const id=obj.id;if(typeof id!=="string"||!/^cs_(?:test|live)_[a-zA-Z0-9]+$/.test(id)||id.startsWith("cs_live_")!==live)return json({error:"Invalid session"},400);const session=await verified(paymentEnv,id);if(!session)return json({error:"Payment not verified"},409);await deliver(env,session,"https://quickagecalc.com");return json({received:true})}
+if(path==="/api/numerology/webhook"&&req.method==="POST"){const raw=await req.text();if(raw.length>262144)return json({error:"Invalid signature"},400);const event=JSON.parse(raw);const live=event.livemode===true;const paymentEnv=live?liveEnvironment(env):env;if(!(live?liveReady(env):fulfillmentConfigured(env))||!await webhookValid(paymentEnv,raw,req.headers.get("Stripe-Signature")))return json({error:"Invalid signature"},400);if(event.type!=="checkout.session.completed")return json({received:true});const obj=event.data?.object;if(live&&obj?.metadata?.qac_product==="NUMEROLOGY_CART_V1"){if(!await deliverCart(obj.id,env,cartServices))return json({error:"Payment not verified"},409);return json({received:true})}if(live&&obj?.metadata?.qac_product==="BIRTHDAY_DESTINY_2027_V1"){if(!await deliverBirthday(obj.id,env,birthdayServices))return json({error:"Payment not verified"},409);return json({received:true})}if(obj?.metadata?.qac_product!=="DESTINY2027")return json({received:true});const id=obj.id;if(typeof id!=="string"||!/^cs_(?:test|live)_[a-zA-Z0-9]+$/.test(id)||id.startsWith("cs_live_")!==live)return json({error:"Invalid session"},400);const session=await verified(paymentEnv,id);if(!session)return json({error:"Payment not verified"},409);await deliver(env,session,"https://quickagecalc.com");return json({received:true})}
 if(path==="/api/numerology/checkout"&&req.method==="POST"){
 if(req.headers.get("Origin")!==u.origin)return json({error:"Invalid origin"},403);
 if(!req.headers.get("Content-Type")?.startsWith("application/json"))return json({error:"Invalid request"},415);
