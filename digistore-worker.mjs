@@ -180,10 +180,36 @@ async function handleOrder(request,env,path) {
   }});
 }
 
+function deliveryInstructions() {
+  return new Response(`<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Get your 2027 Destiny Code | QuickAgeCalc</title>
+</head>
+<body>
+  <main>
+    <h1>Get your 2027 Destiny Code</h1>
+    <p>After your payment is confirmed, QuickAgeCalc sends a private link to the address you used at checkout.</p>
+    <ol>
+      <li>Open the QuickAgeCalc email and follow the private link.</li>
+      <li>Enter your birth date on the personalization page.</li>
+      <li>Download your personalized PDF report and phone wallpaper.</li>
+    </ol>
+    <p>If you can't find the email, check your spam folder. For help, email <a href="mailto:officecomenzi@gmail.com">officecomenzi@gmail.com</a> and include your Digistore24 order ID.</p>
+    <p>The debit will be performed by Digistore24.com.</p>
+  </main>
+</body>
+</html>`,{headers:{...headers,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'; base-uri 'none'"}});
+}
+
 export async function handleRequest(request,env,fetcher=(input,init)=>globalThis.fetch(input,init),now=Date.now()) {
   const {origin,pathname} = new URL(request.url);
   if (origin !== env.DIGISTORE_ORDER_ORIGIN || !origin.startsWith("https://")) return json({error:"Not found."},404);
   if (request.method === "GET" && pathname === "/order") return orderPage(headers);
+  if (request.method === "GET" && pathname === "/order-delivery") return deliveryInstructions();
   if (request.method !== "POST") return json({error:"Not found."},404);
   if (!env.ORDERS || !(env.DIGISTORE_MERCHANT_ID || env.DIGISTORE_MERCHANT_NAME) || !["test","live"].includes(env.DIGISTORE_MODE) || !env.RESEND_API_KEY ||
       (env.DIGISTORE_LINK_SECRET?.length ?? 0) < 32 || (env.DIGISTORE_IPN_SECRET?.length ?? 0) < 32 ||
