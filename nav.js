@@ -125,7 +125,11 @@
     var footer = document.querySelector('.qac-global-footer') || document.querySelector('footer');
     if (!footer || !footer.parentNode) return;
 
-    var pageUrl = encodeURIComponent(window.location.href);
+    // Birthday receipts carry private session/access data in the URL fragment.
+    var birthdayCard = /^\/birthday-in-numbers\/magical-card(?:\/|\/index\.html)?$/.test(window.location.pathname);
+    if (birthdayCard && window.location.hash) return;
+    var shareUrl = birthdayCard ? window.location.origin + '/birthday-in-numbers/magical-card/' : window.location.href;
+    var pageUrl = encodeURIComponent(shareUrl);
     var pageTitle = encodeURIComponent(document.title);
     var panel = document.createElement('section');
     panel.id = 'qac-share-panel';
@@ -146,7 +150,7 @@
     if (nativeButton && navigator.share) {
       nativeButton.hidden = false;
       nativeButton.addEventListener('click', function () {
-        navigator.share({ title: document.title, url: window.location.href }).catch(function () {});
+        navigator.share({ title: document.title, url: shareUrl }).catch(function () {});
       });
     }
   }
