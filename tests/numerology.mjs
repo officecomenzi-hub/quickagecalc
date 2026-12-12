@@ -120,3 +120,39 @@ try {
   Date.now = realNow;
   globalThis.fetch = fetchBeforeTest;
 }
+
+
+import {lifeStats,chinese,dateOnly} from '../born-pages/birthday-in-numbers/magical-card/life-stats.js';
+import {birthdayProfile,birthdayReading} from '../src/birthday-reading.js';
+import {matchesBirthdayPayment,handleBirthday} from '../src/birthday-checkout.js';
+const birthdayStats=lifeStats('1978-02-13','2026-12-12');
+assert.equal(birthdayStats.days,'17,834');
+assert.equal(birthdayStats.seconds,'1,540,857,600');
+assert.equal(birthdayStats.age,'48 years, 9 months, 29 days');
+assert.equal(birthdayStats.chinese,'Earth Horse');
+assert.equal(birthdayStats.countdown,'63');
+assert.equal(lifeStats('2000-02-29','2025-02-28').birthdays,'25');
+assert.equal(lifeStats('2000-02-29','2025-02-28').countdown,'0');
+assert.equal(chinese(dateOnly('2024-02-09')),'Water Rabbit');
+assert.equal(chinese(dateOnly('2024-02-10')),'Wood Dragon');
+assert.throws(()=>lifeStats('2025-02-29','2026-12-12'));
+assert.throws(()=>lifeStats('2026-12-12','2026-12-11'));
+const birthdayNumbers=birthdayProfile('1978-02-13');
+assert.deepEqual(birthdayNumbers,[4,8,4,17]);
+const birthdayMini=birthdayReading(birthdayNumbers);
+assert.equal(birthdayMini.tarot.name,'The Star');
+assert.equal(birthdayMini.power.month,'September');
+assert.equal(birthdayMini.mindful.month,'October');
+assert.ok(birthdayMini.love&&birthdayMini.money&&birthdayMini.career);
+assert.ok(!JSON.stringify(birthdayMini).includes('1978-02-13'));
+for(let n=0;n<22;n++)for(const year of [1,2,3,4,5,6,7,8,9,11,22,33])assert.ok(birthdayReading([4,year,4,n]).tarot.name);
+const birthdayPrice='price_birthdaytest',birthdaySession={livemode:true,mode:'payment',status:'complete',payment_status:'paid',currency:'usd',amount_total:299,amount_subtotal:299,metadata:{qac_product:'BIRTHDAY_DESTINY_2027_V1'}},birthdayItems={has_more:false,data:[{quantity:1,price:{id:birthdayPrice}}]};
+assert.ok(matchesBirthdayPayment(birthdaySession,birthdayItems,birthdayPrice));
+assert.ok(!matchesBirthdayPayment({...birthdaySession,payment_status:'unpaid'},birthdayItems,birthdayPrice));
+assert.ok(!matchesBirthdayPayment({...birthdaySession,amount_total:199},birthdayItems,birthdayPrice));
+assert.ok(!matchesBirthdayPayment(birthdaySession,birthdayItems,'price_other'));
+const birthdayApi='https://quickagecalc.com/api/numerology/birthday/';
+assert.equal((await (await worker.fetch(new Request(birthdayApi+'status'),{})).json()).enabled,false);
+assert.equal((await worker.fetch(new Request(birthdayApi+'checkout',{method:'POST',headers:{Origin:'https://quickagecalc.com','Content-Type':'application/json'},body:'{}'}),{})).status,503);
+assert.equal((await worker.fetch(new Request(birthdayApi+'order',{method:'POST',headers:{Origin:'https://evil.example','Content-Type':'application/json'},body:'{}'}),{})).status,403);
+console.log('Birthday card calculations, tarot and payment verification tests passed');
