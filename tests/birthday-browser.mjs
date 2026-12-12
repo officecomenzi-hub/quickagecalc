@@ -11,7 +11,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==="/api/numerology/birthday/status"){res.setHeader("Content-Type","application/json");res.end(JSON.stringify({enabled:false,amount:299,currency:"usd"}));return}
  if(url.pathname==="/api/numerology/birthday/order"){res.writeHead(403,{"Content-Type":"application/json"});res.end(JSON.stringify({error:"Order not found."}));return}
  try{
- const rel=url.pathname.startsWith("/birthday-in-numbers/")?"born-pages"+url.pathname:url.pathname;
+ const rel=url.pathname.startsWith("/birthday-in-numbers/")?"/born-pages"+url.pathname:url.pathname;
  const path=resolve("."+ (rel.endsWith("/")?rel+"index.html":rel));
  if(!path.startsWith(process.cwd()+"/"))throw Error("bad path");
  const body=await readFile(path);res.writeHead(200,{"Content-Type":types[extname(path)]||"application/octet-stream"});res.end(body);
@@ -26,7 +26,7 @@ try{
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.route("https://**/*",route=>route.abort());
-  await page.goto(origin+cardPath);
+  const response=await page.goto(origin+cardPath);assert.equal(response.status(),200);
   await page.locator("#birth").fill("1978-02-13");
   await page.locator("#asof").fill("2026-12-12");
   await page.locator("#generate").click();
