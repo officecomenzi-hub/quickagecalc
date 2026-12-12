@@ -15,7 +15,30 @@ import {writeFileSync} from "node:fs";
 import {report} from "./src/report-generator.js";
 writeFileSync(process.argv[2],report({life:4,year:8,birthday:4},{sample:true}));
 JS
-pdftoppm -scale-to 560 -jpeg -jpegopt quality=88 "$preview" public/numerology-calculator/report-preview
+preview_prefix=public/numerology-calculator/report-preview
+if command -v pdftoppm >/dev/null 2>&1; then
+    pdftoppm -scale-to 560 -jpeg -jpegopt quality=88 "$preview" "$preview_prefix"
+else
+    # Cloudflare's build image does not include Poppler.
+    python -m pip install --disable-pip-version-check pypdfium2==5.13.0
+    python - "$preview" "$preview_prefix" <<'PY'
+import sys
+
+from pypdfium2 import PdfDocument
+
+with PdfDocument(sys.argv[1]) as document:
+    digits = len(str(len(document)))
+    for index in range(len(document)):
+        page = document[index]
+        bitmap = page.render(scale=560 / max(page.get_size()))
+        try:
+            output = f"{sys.argv[2]}-{index + 1:0{digits}d}.jpg"
+            bitmap.to_pil().convert("RGB").save(output, quality=88)
+        finally:
+            bitmap.close()
+            page.close()
+PY
+fi
 
 python - <<'PY'
 from datetime import datetime
@@ -136,7 +159,7 @@ for path in Path("public").rglob("*.html"):
     if 'id="qac-hide-ad-placeholders"' not in text and "</head>" in text:
         text = text.replace("</head>", ad_placeholder_style + "\n</head>", 1)
 
-    if not set(path.parts).intersection({'numerology-calculator','angel-numbers','love-compatibility-calculator','daily-numerology','destiny-matrix-calculator','name-numerology-calculator'}) and 'id="qac-ga4"' not in text and measurement_id not in text and "</head>" in text:
+    if not set(path.parts).intersection({'numerology-calculator','angel-numbers','love-compatibility-calculator','daily-numerology','destiny-matrix-calculator','name-numerology-calculator','magical-card'}) and 'id="qac-ga4"' not in text and measurement_id not in text and "</head>" in text:
         text = text.replace("</head>", analytics_tag + "\n</head>", 1)
 
     if path.as_posix() == 'public/index.html':
