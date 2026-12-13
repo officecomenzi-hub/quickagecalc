@@ -11,10 +11,10 @@ function burst(wish=false){if(matchMedia("(prefers-reduced-motion: reduce)").mat
 function chime(){if(!sound)return;try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{});let t=ac.currentTime;[659,784,988,1175,1319,1568].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),s=t+i*.075;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.045,s+.035);g.gain.exponentialRampToValueAtTime(.0001,s+1);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+1.05)})}catch{}}
 function play(){clearTimeout(timer);clearTimeout(burstTimer);scene.querySelectorAll('.magic-burst').forEach(e=>e.remove());card.classList.remove("play","wish");void card.offsetWidth;card.classList.add("play");$("wish").disabled=true;set("wish","Make a wish");timer=setTimeout(()=>{$("wish").disabled=false},3000);burstTimer=setTimeout(()=>{if(card.classList.contains("play")&&!card.classList.contains("wish")){burst();chime()}},1250)}
 function availability(){buy.disabled=!enabled||!current||busy;set("buy",busy?"Opening secure checkout…":enabled?"Unlock my 2027 Destiny Card — $2.99":"Checkout not available yet")}
-function generate(replay=true){try{const stats=lifeStats($("birth").value,$("asof").value);current=$("birth").value;for(const [id,v] of Object.entries(stats)){if($(id))set(id,v)}set("cardName",$("name").value.trim()||"Birthday Star");set("cardDate","Celebrating "+stats.asof);set("bornTitle","Born on "+stats.born+"? Here’s your life in numbers!");set("cardMessage",$("message").value.trim()||"May your next trip around the Sun be your most beautiful one yet.");set("note","Generation ranges vary. Birthstones, flowers and zodiac use conventional associations. Chinese zodiac uses the lunar calendar when supported.");if(replay)play()}catch(e){current=null;set("note",e.message)}availability()}
-$("asof").value=localToday();$("birth").max=localToday();
+function generate(replay=true){try{const stats=lifeStats($("birth").value,localToday());current=$("birth").value;for(const [id,v] of Object.entries(stats)){if($(id))set(id,v)}set("cardName",$("name").value.trim()||"Birthday Star");set("cardDate","Born on "+stats.born);set("bornTitle","Born on "+stats.born+"? Here’s your life in numbers!");set("cardMessage",$("message").value.trim()||"May your next trip around the Sun be your most beautiful one yet.");set("note","Generation ranges vary. Birthstones, flowers and zodiac use conventional associations. Chinese zodiac uses the lunar calendar when supported.");if(replay)play()}catch(e){current=null;set("note",e.message)}availability()}
+$("birth").max=localToday();
 $("generate").onclick=()=>generate();$("replay").onclick=play;
-for(const id of ["birth","asof","name","message"])$(id).addEventListener("input",()=>generate(false));
+for(const id of ["birth","name","message"])$(id).addEventListener("input",()=>generate(false));
 $("wish").onclick=()=>{card.classList.add("wish");set("wish","Wish made! May your new year be beautiful.");$("wish").disabled=true;burst(true);chime()};
 $("sound").onclick=()=>{sound=!sound;$("sound").setAttribute("aria-pressed",String(sound));set("sound",sound?"Mute sound":"Enable sound");if(sound)chime();else if(ac)ac.suspend().catch(()=>{})};
 async function request(action,data){const r=await fetch(api+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data),cache:"no-store"});const result=await r.json();if(!r.ok)throw Error(result.error||"Please try again.");return result}
@@ -56,6 +56,10 @@ async function recover() {
   }
 }
 
-generate(false);
+const greetings={en:["Happy Birthday!","May your next trip around the Sun be your most beautiful one yet."],ro:["La mulți ani!","Fie ca următorul tău an să fie cel mai frumos de până acum."],es:["¡Feliz cumpleaños!","Que tu próxima vuelta al Sol sea la más hermosa."],fr:["Joyeux anniversaire !","Que ton prochain tour du Soleil soit le plus beau."],de:["Alles Gute zum Geburtstag!","Möge deine nächste Reise um die Sonne die schönste sein."],it:["Buon compleanno!","Che il tuo prossimo giro intorno al Sole sia il più bello."],pt:["Feliz aniversário!","Que a tua próxima volta ao Sol seja a mais bonita."]};
+let previousDefault=greetings.en[1];
+function preferences(){card.dataset.theme=$("cardTheme").value;const g=greetings[$("cardLang").value]||greetings.en;set("greeting",g[0]);$("greeting").lang=$("cardLang").value;if(!$("message").value.trim()||$("message").value===previousDefault)$("message").value=g[1];previousDefault=g[1];generate(false)}
+$("cardTheme").onchange=preferences;$("cardLang").onchange=preferences;
+preferences();
 $("wish").disabled=true;
 recover();
