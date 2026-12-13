@@ -4,6 +4,7 @@ import {readFile,mkdir} from "node:fs/promises";
 import {resolve,extname} from "node:path";
 import {chromium} from "playwright";
 import {birthdayProfile,birthdayReading} from "../src/birthday-reading.js";
+import {lifeStats} from "../born-pages/birthday-in-numbers/magical-card/life-stats.js";
 
 const cardPath="/birthday-in-numbers/magical-card/";
 const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8"};
@@ -76,7 +77,14 @@ try{
  // Private recovery uses the real renderer and a locally generated reading, not a payment.
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
  await page.route("https://**/*",route=>route.abort());
- const reading=birthdayReading(birthdayProfile("1991-09-14"));
+ const dob="1978-02-13";
+ const reading={
+  ...birthdayReading(birthdayProfile(dob)),
+  stats:lifeStats(dob,"2026-12-13"),
+  name:"Alex",
+  theme:"blue",
+  message:"May your next trip around the Sun be your most beautiful one yet.",
+ };
  await page.route("**/api/numerology/birthday/order",async route=>{
   assert.equal(route.request().postDataJSON().access,"example_only");
   await route.fulfill({json:{reading,purchase:null}});
@@ -84,6 +92,7 @@ try{
  await page.addInitScript(() => { window.print = () => {}; });
  await page.goto(origin+cardPath+"#session_id=cs_live_FIXTURE&access=example_only");
  await page.getByText("Your personal reading",{exact:true}).waitFor();
+ assert.equal(await page.locator("#paidReading .birthday-stat").count(),18);
  assert.equal(await page.locator("#paidReading").getByRole("button",{name:"Print / save your Destiny Card"}).isVisible(),true);
  assert.equal(await page.locator("#sampleReading").isVisible(),false);
  assert.equal(await page.locator("#qac-share-panel").count(),0);
