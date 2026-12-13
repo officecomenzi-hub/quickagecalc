@@ -38,17 +38,17 @@ try{
   assert.equal(await page.locator("#buy").isDisabled(),true);
   assert.equal(await page.locator(".magic-confetti").count(),44);
   assert.equal(await page.locator(".magic-particle").count(),42);
-  const state=await page.evaluate(()=>({viewport:innerWidth,scroll:document.documentElement.scrollWidth,lid:getComputedStyle(document.querySelector(".gift-lid")).transform,cake:getComputedStyle(document.querySelector(".gift-cake")).opacity,flame:getComputedStyle(document.querySelector(".gift-flame")).opacity}));
+  const state=await page.evaluate(()=>({viewport:innerWidth,scroll:document.documentElement.scrollWidth,lid:getComputedStyle(document.querySelector(".gift-lid")).transform,glow:getComputedStyle(document.querySelector(".magic-ray")).opacity}));
   assert.ok(state.scroll<=state.viewport+1,JSON.stringify(state));
-  assert.notEqual(state.lid,"none");assert.ok(Number(state.cake)>.95);assert.ok(Number(state.flame)>.95);
+  assert.notEqual(state.lid,"none");assert.ok(Number(state.glow)>.4);assert.equal(await page.locator(".gift-cake").count(),0);
   await page.screenshot({path:"birthday-visual-samples/"+label+".png",fullPage:true,animations:"allow"});
-  await page.locator("#wish").click();assert.equal(await page.locator("#wish").innerText(),"Wish made!");
+  await page.locator("#wish").click();assert.equal(await page.locator("#wish").innerText(),"Wish made! May your new year be beautiful.");
   await page.locator("#replay").click();assert.equal(await page.locator("#wish").innerText(),"Make a wish");
   await page.locator("#birth").fill("2019-09-16");await page.locator("#asof").fill("2026-09-17");
   assert.equal(await page.locator("#days").innerText(),"2,558");
   assert.equal(await page.locator("#seconds").innerText(),"221,011,200");
   assert.deepEqual(errors,[]);
-  await page.close();
+  await page.locator("#sampleReading").click();assert.equal(await page.locator("#paidReading").isVisible(),true);assert.match(await page.locator("#paidReading").innerText(),/Illustrative sample/);await page.locator("#paidReading").getByRole("button",{name:"Close sample"}).click();await page.close();
  }
  const privatePage=await browser.newPage();await privatePage.route("https://**/*",route=>route.abort());
  await privatePage.goto(origin+cardPath+"#session_id=cs_live_TEST&access=private_test");
