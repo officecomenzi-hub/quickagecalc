@@ -18,7 +18,7 @@ function liveReady(env) {
     env.RESEND_API_KEY && env.REPORT_LINK_SECRET?.length >= 32);
 }
 const configured=env=>fulfillmentConfigured(env)&&env.CHECKOUT_TEST_ENABLED==="true";
-async function stripe(env,path,body){const r=await fetch("https://api.stripe.com/v1/"+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+env.STRIPE_SECRET_KEY,...(body?{"Content-Type":"application/x-www-form-urlencoded"}:{})},body});if(!r.ok)throw Error("Stripe request failed");return r.json()}
+async function stripe(env,path,body){const r=await fetch("https://api.stripe.com/v1/"+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+env.STRIPE_SECRET_KEY,...(body?{"Content-Type":"application/x-www-form-urlencoded"}:{})},body});if(!r.ok){const error=Error("Stripe request failed");error.stripeStatus=r.status;const data=await r.json().catch(()=>null);error.stripeCode=data?.error?.code||data?.error?.type;throw error}return r.json()}
 function cookie(req){return (req.headers.get("Cookie")||"").match(/(?:^|;\s*)qac_order=([a-f0-9]{64})(?:;|$)/)?.[1]}
 function token(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,"0")).join("")}
 async function digest(s){return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,"0")).join("")}
@@ -39,15 +39,21 @@ const cartServices={
 const birthdayServices={...cartServices,signature:id=>signature(env,"birthday:"+id)};
 if(path.startsWith("/api/numerology/birthday-test/")){
  if(u.origin!==env.BIRTHDAY_TEST_ORIGIN||u.hostname!=="quickagecalc.com")return json({error:"Not found."},404);
- try{
-   const recipient=env.BIRTHDAY_TEST_RECIPIENT;
-   const test={origin:u.origin,query:"?checkout=qa",recipient,async authorized(request){
+ const recipient=env.BIRTHDAY_TEST_RECIPIENT;
+ const test={origin:u.origin,query:"?checkout=qa",recipient,async authorized(request){
     const token=request.headers.get("X-QuickAgeCalc-Birthday-Test");
     return /^[a-f0-9]{64}$/.test(token||"")&&await digest(token)===env.BIRTHDAY_TEST_TOKEN_HASH;
-   }};
+ }};
+ try{
    const ready=/^(?:sk|rk)_test_/.test(env.STRIPE_SECRET_KEY||"")&&Boolean(env.RESEND_API_KEY)&&env.REPORT_LINK_SECRET?.length>=32&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient||"");
-   return await handleBirthday(req,{...env,STRIPE_BIRTHDAY_PRICE_ID:env.STRIPE_BIRTHDAY_TEST_PRICE_ID},{...birthdayServices,ready,test,stripe:(route,body)=>stripe(env,route,body)});
- }catch{return json({error:"Unable to process this birthday order."},502)}
+   return await handleBirthday(req,env,{...birthdayServices,ready,test,stripe:(route,body)=>stripe(env,route,body)});
+ }catch(error){
+   if(error.stripeStatus&&await test.authorized(req)){
+    const code=/^[a-z0-9_]{1,60}$/.test(error.stripeCode||"")?error.stripeCode:"api_error";
+    return json({error:`Stripe Test rejected the request (${error.stripeStatus}, ${code}).`},502);
+   }
+   return json({error:"Unable to process this birthday order."},502);
+ }
 }
 if(path.startsWith("/api/numerology/birthday/")){
  try{return await handleBirthday(req,env,birthdayServices)}catch{return json({error:"Unable to process this birthday order."},502)}

@@ -21,10 +21,14 @@ async function openPersonalization(env,metadata){
  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12),additionalData:encoder.encode(metadata.qac_owner)},await personalizationKey(env),bytes.slice(12));
  return JSON.parse(new TextDecoder().decode(plain));
 }
-export function matchesBirthdayPayment(s,items,price,live=true){return s?.livemode===live&&s.mode==="payment"&&s.status==="complete"&&s.payment_status==="paid"&&s.currency===currency&&s.amount_total===amount&&s.amount_subtotal===amount&&s.metadata?.qac_product===tag&&items?.has_more===false&&items?.data?.length===1&&items.data[0].quantity===1&&items.data[0].price?.id===price}
+export function matchesBirthdayPayment(s,items,price,live=true){
+ const item=items?.data?.[0];
+ const validPrice=live?item?.price?.id===price:item?.price?.currency===currency&&item.price.unit_amount===amount;
+ return s?.livemode===live&&s.mode==="payment"&&s.status==="complete"&&s.payment_status==="paid"&&s.currency===currency&&s.amount_total===amount&&s.amount_subtotal===amount&&s.metadata?.qac_product===tag&&items?.has_more===false&&items?.data?.length===1&&item?.quantity===1&&validPrice;
+}
 async function validated(id,env,services){
  const live=!services.test;
- if(!validId(id,live)||!priceConfigured(env))return null;
+ if(!validId(id,live)||(live&&!priceConfigured(env)))return null;
  const path="checkout/sessions/"+encodeURIComponent(id),session=await services.stripe(path);
  if(!matchesBirthdayPayment(session,await services.stripe(path+"/line_items"),env.STRIPE_BIRTHDAY_PRICE_ID,live))return null;
  if(services.test&&session.customer_details?.email!==services.test.recipient)return null;
@@ -51,7 +55,7 @@ export async function handleBirthday(req,env,services){
  const url=new URL(req.url),action=url.pathname.split("/").at(-1);
  const live=!services.test;
  const authorizedTest=services.test&&await services.test.authorized(req);
- const enabled=services.ready&&priceConfigured(env)&&(live?env.CHECKOUT_BIRTHDAY_LIVE_ENABLED==="true"&&url.hostname==="quickagecalc.com":authorizedTest);
+ const enabled=services.ready&&(live?priceConfigured(env)&&env.CHECKOUT_BIRTHDAY_LIVE_ENABLED==="true"&&url.hostname==="quickagecalc.com":authorizedTest);
  if(req.method==="GET"&&action==="status")return reply({enabled,amount,currency,...(enabled&&!live?{test:true}:{})});
  if(req.method!=="POST"||req.headers.get("Origin")!==url.origin||!req.headers.get("Content-Type")?.startsWith("application/json"))return reply({error:"Invalid request."},403);
  const raw=await req.text();if(raw.length>1024)return reply({error:"Invalid request."},400);
@@ -66,15 +70,20 @@ export async function handleBirthday(req,env,services){
   const ownerDigest=await services.digest(owner);
   const chunks=await sealPersonalization(env,ownerDigest,{dob:input.dob,asof,name,theme,message});
   const returnPage=url.origin+base+(services.test?.query||"");
-  const form=new URLSearchParams({mode:"payment","line_items[0][price]":env.STRIPE_BIRTHDAY_PRICE_ID,"line_items[0][quantity]":"1",success_url:returnPage+"#session_id={CHECKOUT_SESSION_ID}",cancel_url:returnPage+"#premium","metadata[qac_product]":tag,"metadata[qac_owner]":ownerDigest});
-  if(services.test)form.set("customer_email",services.test.recipient);
+  const form=new URLSearchParams({mode:"payment","line_items[0][quantity]":"1",success_url:returnPage+"#session_id={CHECKOUT_SESSION_ID}",cancel_url:returnPage+"#premium","metadata[qac_product]":tag,"metadata[qac_owner]":ownerDigest});
+  if(services.test){
+   form.set("customer_email",services.test.recipient);
+   form.set("line_items[0][price_data][currency]",currency);
+   form.set("line_items[0][price_data][unit_amount]",String(amount));
+   form.set("line_items[0][price_data][product_data][name]","QuickAgeCalc – Magical Birthday Card (TEST)");
+  }else form.set("line_items[0][price]",env.STRIPE_BIRTHDAY_PRICE_ID);
   chunks.forEach((value,i)=>form.set(`metadata[qac_card_${i}]`,value));
   const s=await services.stripe("checkout/sessions",form);
   if(s.livemode!==live||!validId(s.id,live)||s.currency!==currency||s.amount_total!==amount||!s.url||new URL(s.url).origin!=="https://checkout.stripe.com")return reply({error:"Invalid checkout session."},502);
   return Response.json({url:s.url},{headers:{"Cache-Control":"no-store","Set-Cookie":"qac_order="+owner+"; Path=/api/numerology/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000"}});
  }
  if(action!=="order")return reply({error:"Not found."},404);
- if(!services.ready||!priceConfigured(env))return reply({error:"Order service unavailable."},503);
+ if(!services.ready||(live&&!priceConfigured(env)))return reply({error:"Order service unavailable."},503);
  const id=input.session_id;if(!validId(id,live))return reply({error:"Order not found."},403);
  const owner=services.cookie(req),linkOK=typeof input.access==="string"&&/^[a-f0-9]{64}$/.test(input.access)&&input.access===await services.signature(id);
  if(!owner&&!linkOK)return reply({error:"Order not found."},403);
