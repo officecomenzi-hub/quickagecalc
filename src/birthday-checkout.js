@@ -5,12 +5,38 @@ const tag="BIRTHDAY_DESTINY_2027_V1",amount=299,currency="usd",base="/birthday-i
 const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff"}});
 const validId=id=>typeof id==="string"&&/^cs_live_[a-zA-Z0-9]+$/.test(id);
 const priceConfigured=env=>/^price_[a-zA-Z0-9]+$/.test(env.STRIPE_BIRTHDAY_PRICE_ID||"");
+const encoder=new TextEncoder();
+async function personalizationKey(env){
+ const seed=await crypto.subtle.digest("SHA-256",encoder.encode("qac-birthday-personalization-v1:"+env.REPORT_LINK_SECRET));
+ return crypto.subtle.importKey("raw",seed,"AES-GCM",false,["encrypt","decrypt"]);
+}
+async function sealPersonalization(env,owner,value){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const encrypted=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:encoder.encode(owner)},await personalizationKey(env),encoder.encode(JSON.stringify(value))));
+ return btoa(String.fromCharCode(...iv,...encrypted)).match(/.{1,450}/g);
+}
+async function openPersonalization(env,metadata){
+ const encoded=[metadata.qac_card_0,metadata.qac_card_1,metadata.qac_card_2,metadata.qac_card_3].filter(Boolean).join("");
+ const bytes=Uint8Array.from(atob(encoded),char=>char.charCodeAt(0));
+ const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12),additionalData:encoder.encode(metadata.qac_owner)},await personalizationKey(env),bytes.slice(12));
+ return JSON.parse(new TextDecoder().decode(plain));
+}
 export function matchesBirthdayPayment(s,items,price){return s?.livemode===true&&s.mode==="payment"&&s.status==="complete"&&s.payment_status==="paid"&&s.currency===currency&&s.amount_total===amount&&s.amount_subtotal===amount&&s.metadata?.qac_product===tag&&items?.has_more===false&&items?.data?.length===1&&items.data[0].quantity===1&&items.data[0].price?.id===price}
 async function validated(id,env,services){
  if(!validId(id)||!priceConfigured(env))return null;
  const path="checkout/sessions/"+encodeURIComponent(id),session=await services.stripe(path);
  if(!matchesBirthdayPayment(session,await services.stripe(path+"/line_items"),env.STRIPE_BIRTHDAY_PRICE_ID))return null;
- try{const numbers=JSON.parse(session.metadata.qac_numbers);const reading=birthdayReading(numbers);const m=session.metadata;if(m.qac_dob&&m.qac_asof){reading.stats=lifeStats(m.qac_dob,m.qac_asof);reading.name=m.qac_name||"Birthday Star";reading.theme=["rose","blue","purple"].includes(m.qac_theme)?m.qac_theme:"rose";reading.message=m.qac_message||"May your day be filled with love, joy, magic, and beautiful new beginnings."}return {session,reading}}catch{return null}
+ try{
+  const m=session.metadata;
+  if(!m.qac_card_0)return {session,reading:birthdayReading(JSON.parse(m.qac_numbers))};
+  const {dob,asof,name,theme,message}=await openPersonalization(env,m);
+  const reading=birthdayReading(birthdayProfile(dob));
+  reading.stats=lifeStats(dob,asof);
+  reading.name=name||"Birthday Star";
+  reading.theme=theme;
+  reading.message=message||"May your day be filled with love, joy, magic, and beautiful new beginnings.";
+  return {session,reading};
+ }catch{return null}
 }
 export async function deliverBirthday(id,env,services){
  const order=await validated(id,env,services);if(!order)return false;
@@ -31,9 +57,12 @@ export async function handleBirthday(req,env,services){
   if(input.amount!==amount)return reply({error:"Price changed. Reload the page."},409);
   const today=new Date().toISOString().slice(0,10);const asof=dateOnly(input.asof)&&Math.abs(+dateOnly(input.asof)- +dateOnly(today))<=86400000?input.asof:today;
   const name=typeof input.name==="string"?input.name.trim().slice(0,28):"";const message=typeof input.message==="string"?input.message.trim().slice(0,200):"";const theme=["rose","blue","purple"].includes(input.theme)?input.theme:"rose";
-  let numbers;try{lifeStats(input.dob,asof);numbers=birthdayProfile(input.dob)}catch{return reply({error:"Enter a valid birth date."},400)}
+  try{lifeStats(input.dob,asof);birthdayProfile(input.dob)}catch{return reply({error:"Enter a valid birth date."},400)}
   const owner=services.cookie(req)||services.token();
-  const form=new URLSearchParams({mode:"payment","line_items[0][price]":env.STRIPE_BIRTHDAY_PRICE_ID,"line_items[0][quantity]":"1",success_url:url.origin+base+"#session_id={CHECKOUT_SESSION_ID}",cancel_url:url.origin+base+"#premium","metadata[qac_product]":tag,"metadata[qac_owner]":await services.digest(owner),"metadata[qac_numbers]":JSON.stringify(numbers),"metadata[qac_dob]":input.dob,"metadata[qac_asof]":asof,"metadata[qac_name]":name,"metadata[qac_message]":message,"metadata[qac_theme]":theme});
+  const ownerDigest=await services.digest(owner);
+  const chunks=await sealPersonalization(env,ownerDigest,{dob:input.dob,asof,name,theme,message});
+  const form=new URLSearchParams({mode:"payment","line_items[0][price]":env.STRIPE_BIRTHDAY_PRICE_ID,"line_items[0][quantity]":"1",success_url:url.origin+base+"#session_id={CHECKOUT_SESSION_ID}",cancel_url:url.origin+base+"#premium","metadata[qac_product]":tag,"metadata[qac_owner]":ownerDigest});
+  chunks.forEach((value,i)=>form.set(`metadata[qac_card_${i}]`,value));
   const s=await services.stripe("checkout/sessions",form);
   if(s.livemode!==true||s.currency!==currency||s.amount_total!==amount||!s.url||new URL(s.url).origin!=="https://checkout.stripe.com")return reply({error:"Invalid checkout session."},502);
   return Response.json({url:s.url},{headers:{"Cache-Control":"no-store","Set-Cookie":"qac_order="+owner+"; Path=/api/numerology/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000"}});
