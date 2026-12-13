@@ -20,7 +20,6 @@
     "STRIPE_BIRTHDAY_PRICE_ID": "price_1UlownQuRZe2c5xEcg3dOzzi",
     "CHECKOUT_BIRTHDAY_LIVE_ENABLED": "false",
     "BIRTHDAY_TEST_ORIGIN": "https://quickagecalc.com",
-    "STRIPE_BIRTHDAY_TEST_PRICE_ID": "price_1UmDp6QuRZe2c5xEcc15F8lZ",
     "BIRTHDAY_TEST_RECIPIENT": "officecomenzi+birthdaytest@gmail.com",
     "BIRTHDAY_TEST_TOKEN_HASH": "2f332568408208a0ea4d496277c3fbccc9a0a33e201aee523f1eb8bdb841be3a"
   }
