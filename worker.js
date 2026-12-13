@@ -37,6 +37,18 @@ const cartServices={
  stripe:(route,body)=>stripe(liveEnvironment(env),route,body),
 };
 const birthdayServices={...cartServices,signature:id=>signature(env,"birthday:"+id)};
+if(path.startsWith("/api/numerology/birthday-test/")){
+ if(u.origin!==env.BIRTHDAY_TEST_ORIGIN||u.hostname!=="quickagecalc.com")return json({error:"Not found."},404);
+ try{
+   const recipient=env.BIRTHDAY_TEST_RECIPIENT;
+   const test={origin:u.origin,query:"?checkout=qa",recipient,async authorized(request){
+    const token=request.headers.get("X-QuickAgeCalc-Birthday-Test");
+    return /^[a-f0-9]{64}$/.test(token||"")&&await digest(token)===env.BIRTHDAY_TEST_TOKEN_HASH;
+   }};
+   const ready=/^(?:sk|rk)_test_/.test(env.STRIPE_SECRET_KEY||"")&&Boolean(env.RESEND_API_KEY)&&env.REPORT_LINK_SECRET?.length>=32&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient||"");
+   return await handleBirthday(req,{...env,STRIPE_BIRTHDAY_PRICE_ID:env.STRIPE_BIRTHDAY_TEST_PRICE_ID},{...birthdayServices,ready,test,stripe:(route,body)=>stripe(env,route,body)});
+ }catch{return json({error:"Unable to process this birthday order."},502)}
+}
 if(path.startsWith("/api/numerology/birthday/")){
  try{return await handleBirthday(req,env,birthdayServices)}catch{return json({error:"Unable to process this birthday order."},502)}
 }
