@@ -71,9 +71,9 @@ export async function handleBirthday(req,env,services){
   const chunks=await sealPersonalization(env,ownerDigest,{dob:input.dob,asof,name,theme,message});
   const returnPage=url.origin+base+(services.test?.query||"");
   const form=new URLSearchParams({mode:"payment","line_items[0][quantity]":"1",success_url:returnPage+"#session_id={CHECKOUT_SESSION_ID}",cancel_url:returnPage+"#premium","metadata[qac_product]":tag,"metadata[qac_owner]":ownerDigest});
+  form.set("managed_payments[enabled]","false");
   if(services.test){
    form.set("customer_email",services.test.recipient);
-   form.set("managed_payments[enabled]","false");
    form.set("allowed_payment_method_types[0]","card");
    form.set("line_items[0][price_data][currency]",currency);
    form.set("line_items[0][price_data][unit_amount]",String(amount));
