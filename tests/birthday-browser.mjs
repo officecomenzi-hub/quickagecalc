@@ -121,6 +121,19 @@ try{
  assert.equal(png.toString("ascii",37,41),"pHYs");
  assert.equal(png.readUInt32BE(41),11811);
  assert.equal(png.readUInt32BE(45),11811);
+ const colors=await page.evaluate(async()=>{
+  const {makeBirthdayA4,birthdayArt}=await import("./birthday-a4.js?v=palette-2");
+  const pixel=async theme=>{
+   const blob=await makeBirthdayA4({theme,name:"Alex",tarot:{}},{theme:"rose",statsFields:[],sections:[]});
+   const image=await createImageBitmap(blob);const canvas=document.createElement("canvas");canvas.width=canvas.height=1;
+   const ctx=canvas.getContext("2d");ctx.drawImage(image,Math.round(75*2480/1000),Math.round(110*3508/1414),1,1,0,0,1,1);return Array.from(ctx.getImageData(0,0,1,1).data).slice(0,3);
+  };
+  return {blue:await pixel("blue"),rose:await pixel("rose"),purple:await pixel("purple"),blueArt:birthdayArt("blue")};
+ });
+ assert.deepEqual(colors.blue,[224,237,249]);
+ assert.deepEqual(colors.rose,[241,228,244]);
+ assert.deepEqual(colors.purple,[230,220,245]);
+ assert.ok(colors.blueArt.endsWith("art-blue.webp"));
  await page.getByRole("button",{name:"Print / save your Destiny Card"}).click();
  await page.locator("body.birthday-a4-printing").waitFor();
  const pdf=await page.pdf({path:"birthday-visual-samples/paid-card-a4.pdf",preferCSSPageSize:true,printBackground:true});
