@@ -3,6 +3,7 @@ import {createServer} from "node:http";
 import {readFile,mkdir} from "node:fs/promises";
 import {resolve,extname} from "node:path";
 import {chromium} from "playwright";
+import {birthdayProfile,birthdayReading} from "../src/birthday-reading.js";
 
 const cardPath="/birthday-in-numbers/magical-card/";
 const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8"};
@@ -50,10 +51,43 @@ try{
   assert.deepEqual(errors,[]);
   await page.locator("#sampleReading").click();assert.equal(await page.locator("#paidReading").isVisible(),true);assert.match(await page.locator("#paidReading").innerText(),/Illustrative sample/);await page.locator("#paidReading").getByRole("button",{name:"Close sample"}).click();await page.close();
  }
- const privatePage=await browser.newPage();await privatePage.route("https://**/*",route=>route.abort());
- await privatePage.goto(origin+cardPath+"#session_id=cs_live_TEST&access=private_test");
- await privatePage.waitForFunction(()=>document.querySelector("#payNote").textContent==="Order not found.");
- assert.equal(await privatePage.locator("#qac-share-panel").count(),0);
- await privatePage.close();
+ // Delay either response explicitly so the assertion proves both possible orders.
+ for (const first of ["order","status"]) {
+  const page=await browser.newPage();
+  await page.route("https://**/*",route=>route.abort());
+  const second=first==="order"?"status":"order";
+  let release;
+  const gate=new Promise(resolve=>{release=resolve});
+  await page.route("**/api/numerology/birthday/*",async route=>{
+   const action=new URL(route.request().url()).pathname.split("/").at(-1);
+   if(action===second)await gate;
+   if(action==="status")await route.fulfill({json:{enabled:false,amount:299,currency:"usd"}});
+   else await route.fulfill({status:403,json:{error:"Order not found."}});
+  });
+  const ready=first==="order"?["#orderNote","Order not found."]:["#payNote","Premium checkout is not enabled yet."];
+  await page.goto(origin+cardPath+"#session_id=cs_live_TEST&access=private_test");
+  try{await page.waitForFunction(([selector,value])=>document.querySelector(selector)?.textContent===value,ready)}
+  finally{release()}
+  await page.waitForFunction(()=>document.querySelector("#orderNote").textContent==="Order not found."&&document.querySelector("#payNote").textContent==="Premium checkout is not enabled yet.");
+  assert.equal(await page.locator("#qac-share-panel").count(),0);
+  await page.close();
+ }
+ // Private recovery uses the real renderer and a locally generated reading, not a payment.
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+ await page.route("https://**/*",route=>route.abort());
+ const reading=birthdayReading(birthdayProfile("1991-09-14"));
+ await page.route("**/api/numerology/birthday/order",async route=>{
+  assert.equal(route.request().postDataJSON().access,"example_only");
+  await route.fulfill({json:{reading,purchase:null}});
+ });
+ await page.goto(origin+cardPath+"#session_id=cs_live_FIXTURE&access=example_only");
+ await page.getByText("Your personal reading",{exact:true}).waitFor();
+ assert.equal(await page.locator("#paidReading").getByRole("button",{name:"Print / save your Destiny Card"}).isVisible(),true);
+ assert.equal(await page.locator("#sampleReading").isVisible(),false);
+ assert.equal(await page.locator("#qac-share-panel").count(),0);
+ assert.equal(await page.locator('script[src$="purchase-analytics.js"]').count(),0);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await page.locator("#paidReading").screenshot({path:"birthday-visual-samples/paid-card-mobile.png",animations:"disabled",timeout:10000});
+ await page.close();
  console.log("Birthday Chromium layout, calculations, animation, replay and private link checks passed.");
 }finally{await browser.close();await new Promise(r=>server.close(r))}
