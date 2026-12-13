@@ -156,3 +156,5 @@ assert.equal((await (await worker.fetch(new Request(birthdayApi+'status'),{})).j
 assert.equal((await worker.fetch(new Request(birthdayApi+'checkout',{method:'POST',headers:{Origin:'https://quickagecalc.com','Content-Type':'application/json'},body:'{}'}),{})).status,503);
 assert.equal((await worker.fetch(new Request(birthdayApi+'order',{method:'POST',headers:{Origin:'https://evil.example','Content-Type':'application/json'},body:'{}'}),{})).status,403);
 console.log('Birthday card calculations, tarot and payment verification tests passed');
+
+await import('./birthday-fulfillment.mjs');
