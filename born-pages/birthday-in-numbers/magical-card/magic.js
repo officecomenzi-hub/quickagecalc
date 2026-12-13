@@ -1,4 +1,4 @@
-import {birthdayArt, makeBirthdayA4} from "./birthday-a4.js";
+import {birthdayArt, makeBirthdayA4} from "./birthday-a4.js?v=palette-2";
 import {lifeStats,localToday} from "./life-stats.js";
 const $=id=>document.getElementById(id), card=$("card"),scene=$("magicScene"),buy=$("buy");
 const testCheckout=new URLSearchParams(location.search).get("checkout")==="qa";
