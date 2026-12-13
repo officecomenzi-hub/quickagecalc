@@ -40,11 +40,11 @@ async function recover() {
     return;
   }
 
-  set("payNote", "Verifying your order…");
+  set("orderNote", "Verifying your order…");
   try {
     const result = await request("order", { session_id, access });
     reading(result.reading);
-    set("payNote", "Your paid card is ready. Keep your private recovery email.");
+    set("orderNote", "Your paid card is ready. Keep your private recovery email.");
 
     // An email recovery is never a new purchase, and its private URL stays analytics-free.
     if (!access && result.purchase) {
@@ -52,7 +52,7 @@ async function recover() {
       loadPurchaseAnalytics(result.purchase);
     }
   } catch (error) {
-    set("payNote", error.message);
+    set("orderNote", error.message);
   }
 }
 
