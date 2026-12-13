@@ -56,10 +56,8 @@ async function recover() {
   }
 }
 
-const greetings={en:["Happy Birthday!","May your next trip around the Sun be your most beautiful one yet."],ro:["La mulți ani!","Fie ca următorul tău an să fie cel mai frumos de până acum."],es:["¡Feliz cumpleaños!","Que tu próxima vuelta al Sol sea la más hermosa."],fr:["Joyeux anniversaire !","Que ton prochain tour du Soleil soit le plus beau."],de:["Alles Gute zum Geburtstag!","Möge deine nächste Reise um die Sonne die schönste sein."],it:["Buon compleanno!","Che il tuo prossimo giro intorno al Sole sia il più bello."],pt:["Feliz aniversário!","Que a tua próxima volta ao Sol seja a mais bonita."]};
-let previousDefault=greetings.en[1];
-function preferences(){card.dataset.theme=$("cardTheme").value;const g=greetings[$("cardLang").value]||greetings.en;set("greeting",g[0]);$("greeting").lang=$("cardLang").value;if(!$("message").value.trim()||$("message").value===previousDefault)$("message").value=g[1];previousDefault=g[1];generate(false)}
-$("cardTheme").onchange=preferences;$("cardLang").onchange=preferences;
+function preferences(){card.dataset.theme=$("cardTheme").value;generate(false)}
+$("cardTheme").onchange=preferences;
 preferences();
 $("wish").disabled=true;
 recover();
