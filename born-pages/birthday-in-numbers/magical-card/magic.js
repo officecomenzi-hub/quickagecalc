@@ -1,3 +1,4 @@
+import {birthdayArt, makeBirthdayA4} from "./birthday-a4.js";
 import {lifeStats,localToday} from "./life-stats.js";
 const $=id=>document.getElementById(id), card=$("card"),scene=$("magicScene"),buy=$("buy");
 const testCheckout=new URLSearchParams(location.search).get("checkout")==="qa";
@@ -25,7 +26,148 @@ fetch(api+"status",{headers:testHeaders,cache:"no-store"}).then(r=>r.ok?r.json()
 buy.onclick=async()=>{if(!enabled||!current||busy)return;busy=true;availability();try{const r=await request("checkout",{dob:current,asof:localToday(),name:$("name").value.trim().slice(0,28),message:$("message").value.trim().slice(0,200),theme:$("cardTheme").value,amount:299});if(new URL(r.url).origin!=="https://checkout.stripe.com")throw Error("Invalid checkout link.");location.assign(r.url)}catch(e){set("payNote",e.message);busy=false;availability()}};
 const NS="http://www.w3.org/2000/svg";
 function tarotArt(t){const s=document.createElementNS(NS,"svg");s.setAttribute("viewBox","0 0 160 245");s.setAttribute("class","tarot-art");s.setAttribute("role","img");s.setAttribute("aria-label",t.name+" — symbolic original illustration");const add=(tag,attrs,txt)=>{const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(txt)el.textContent=txt;s.append(el)};add("rect",{x:2,y:2,width:156,height:241,rx:11,fill:"#25103c",stroke:"#e9be68","stroke-width":3});add("rect",{x:10,y:10,width:140,height:225,rx:6,fill:"none",stroke:"#a77c49"});for(let i=0;i<18;i++)add("circle",{cx:17+i*47%126,cy:40+i*31%130,r:i%3===0?1.8:1,fill:"#ffe4a3"});add("circle",{cx:80,cy:111,r:45,fill:"none",stroke:"#bd8c55"});add("text",{x:80,y:31,fill:"#ffe4a3","text-anchor":"middle","font-size":15},t.roman);add("text",{x:80,y:134,fill:"#ffe4a3","text-anchor":"middle","font-size":64},t.symbol);add("text",{x:80,y:209,fill:"#ffe4a3","text-anchor":"middle","font-size":12},t.name.toUpperCase());return s}
-function reading(data,sample=false){const root=$("paidReading");root.replaceChildren();root.hidden=false;root.dataset.theme=data.theme||$("cardTheme").value;const add=(parent,tag,txt,cls)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;parent.append(e);return e};add(root,"div",sample?"Illustrative sample · February 13, 1978":"Your personal reading","sample-label");add(root,"h2","Happy Birthday, "+(data.name||"Birthday Star")+"!","birthday-heading");if(data.stats){add(root,"h3","Your Life in Numbers");const stats=add(root,"div","","birthday-stats");for(const [key,label] of [["age","Exact age"],["months","Calendar months"],["weeks","Weeks lived"],["days","Days lived"],["hours","Hours lived"],["minutes","Minutes lived"],["seconds","Seconds lived"],["heartbeats","Estimated heartbeats"],["birthdays","Birthdays celebrated"],["weekday","Born on"],["generation","Generation"],["zodiac","Zodiac"],["chinese","Chinese zodiac"],["stone","Birthstone"],["flower","Birth flower"],["leaps","Leap days lived"],["next","Next birthday"],["countdown","Days until next birthday"]]){const tile=add(stats,"div","","birthday-stat");add(tile,"strong",data.stats[key]);add(tile,"span",label)}add(root,"p","Calculated as of "+data.stats.asof+". Date-only totals assume 24 hours per day; heartbeats estimated at 70/min. February 29 anniversaries use February 28 in common years.","note")}add(root,"h2","Your 2027 Birthday Destiny Card");const grid=add(root,"div","","destiny-grid");for(const [label,num,title,body] of [["Life Path",data.life,data.lifeTitle,data.lifeText],["Personal Year 2027",data.year,data.yearTitle,data.yearText]]){const tile=add(grid,"div","","destiny-tile");add(tile,"div",label);add(tile,"strong",String(num));add(tile,"h3",title);add(tile,"p",body)}const section=(label,body,cls="")=>{const box=add(root,"section","","destiny-section "+cls);add(box,"h3",label);add(box,"p",body);return box};for(const [label,key] of [["Money & Prosperity","money"],["Love & Relationships","love"],["Career & Success","career"]])section(label,data[key]);const arcana=["0","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX","XXI"].indexOf(data.tarot.roman);const energy=arcana>9?arcana+"/"+(1+(arcana-1)%9):String(arcana);const tarot=section("Tarot Card of 2027 · "+data.tarot.roman+" — "+data.tarot.name+(arcana>=0?" ("+energy+" energy)":""),data.tarot.text,"destiny-tarot");tarot.prepend(tarotArt(data.tarot));section("Power month — "+data.power.month,data.power.text);section("Mindful month — "+data.mindful.month,data.mindful.text);section("Your 2027 affirmation",data.affirmation,"destiny-affirmation");add(root,"p",data.disclaimer,"note");add(root,"p",data.message||"May your day be filled with love, joy, magic, and beautiful new beginnings.","birthday-footer");if(!sample){const p=add(root,"button","Print / save your Destiny Card","btn primary");p.type="button";p.onclick=()=>window.print();$("sampleReading").hidden=true}else{const close=add(root,"button","Close sample","btn secondary");close.type="button";close.onclick=()=>{root.hidden=true;root.replaceChildren();$("sampleReading").focus()}}root.scrollIntoView({block:"start"});}
+const statsFields = [
+  ["age", "Exact age"], ["months", "Calendar months"], ["weeks", "Weeks lived"],
+  ["days", "Days lived"], ["hours", "Hours lived"], ["minutes", "Minutes lived"],
+  ["seconds", "Seconds lived"], ["heartbeats", "Estimated heartbeats"],
+  ["birthdays", "Birthdays celebrated"], ["weekday", "Born on"], ["generation", "Generation"],
+  ["zodiac", "Zodiac"], ["chinese", "Chinese zodiac"], ["stone", "Birthstone"],
+  ["flower", "Birth flower"], ["leaps", "Leap days lived"], ["next", "Next birthday"],
+  ["countdown", "Days until next birthday"],
+];
+
+function add(parent, tag, text, className) {
+  const element = document.createElement(tag);
+  if (text) element.textContent = text;
+  if (className) element.className = className;
+  parent.append(element);
+  return element;
+}
+
+function exportButtons(root, data, options) {
+  const actions = add(root, "div", "", "action-row");
+  const download = add(actions, "button", "Download A4 image (PNG)", "btn primary");
+  const print = add(actions, "button", "Print / save your Destiny Card", "btn secondary");
+  const status = add(root, "p", "", "note");
+  status.setAttribute("role", "status");
+  let png;
+  async function prepare(action) {
+    download.disabled = print.disabled = true;
+    status.textContent = "Preparing your A4 card…";
+    try {
+      png ??= await makeBirthdayA4(data, options);
+      await action();
+      status.textContent = "";
+    } catch {
+      status.textContent = "Could not prepare your card. Please try again.";
+    } finally {
+      download.disabled = print.disabled = false;
+    }
+  }
+
+  download.onclick = () => prepare(() => {
+    const url = URL.createObjectURL(png);
+    const link = add(document.body, "a");
+    link.href = url;
+    link.download = options.sample ? "QuickAgeCalc-Birthday-Sample-A4.png" : "QuickAgeCalc-Birthday-Card-A4.png";
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  });
+  print.onclick = () => prepare(async () => {
+    const url = URL.createObjectURL(png);
+    const sheet = add(document.body, "img", "", "birthday-a4-sheet");
+    const cleanup = () => {
+      window.removeEventListener("afterprint", cleanup);
+      sheet.remove();
+      document.body.classList.remove("birthday-a4-printing");
+      URL.revokeObjectURL(url);
+    };
+    sheet.alt = "Your complete A4 Birthday Destiny Card";
+    sheet.src = url;
+    try {
+      await sheet.decode();
+      document.body.classList.add("birthday-a4-printing");
+      window.addEventListener("afterprint", cleanup, { once: true });
+      window.print();
+    } catch (error) {
+      cleanup();
+      throw error;
+    }
+  });
+}
+
+function reading(data, sample = false) {
+  const root = $("paidReading");
+  root.replaceChildren();
+  root.hidden = false;
+  const theme = data.theme || $("cardTheme").value;
+  root.dataset.theme = theme;
+  const cover = add(root, "div", "", "birthday-reading-cover");
+  cover.style.setProperty("--birthday-art", `url("${birthdayArt(theme)}")`);
+  for (const [symbol, className] of [["🦋", "reading-wing left"], ["🦋", "reading-wing right"], ["✦", "reading-sparkle"]]) {
+    add(cover, "span", symbol, className).setAttribute("aria-hidden", "true");
+  }
+  add(cover, "div", sample ? "Illustrative sample · February 13, 1978" : "Your personal reading", "sample-label");
+  add(cover, "h2", "Happy Birthday, " + (data.name || "Birthday Star") + "!", "birthday-heading");
+
+  if (data.stats) {
+    add(root, "h3", "Your Life in Numbers");
+    const stats = add(root, "div", "", "birthday-stats");
+    for (const [key, label] of statsFields) {
+      const tile = add(stats, "div", "", "birthday-stat");
+      add(tile, "strong", data.stats[key]);
+      add(tile, "span", label);
+    }
+    add(root, "p", "Calculated as of " + data.stats.asof + ". Date-only totals assume 24 hours per day; heartbeats estimated at 70/min. February 29 anniversaries use February 28 in common years.", "note");
+  }
+  add(root, "h2", "Your 2027 Birthday Destiny Card");
+  const grid = add(root, "div", "", "destiny-grid");
+  for (const [label, number, title, body] of [
+    ["Life Path", data.life, data.lifeTitle, data.lifeText],
+    ["Personal Year 2027", data.year, data.yearTitle, data.yearText],
+  ]) {
+    const tile = add(grid, "div", "", "destiny-tile");
+    add(tile, "div", label);
+    add(tile, "strong", String(number));
+    add(tile, "h3", title);
+    add(tile, "p", body);
+  }
+
+  const arcana = ["0","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX","XXI"].indexOf(data.tarot.roman);
+  const energy = arcana > 9 ? arcana + "/" + (1 + (arcana - 1) % 9) : String(arcana);
+  const tarotTitle = "Tarot Card of 2027 · " + data.tarot.roman + " — " + data.tarot.name +
+    (arcana >= 0 ? " (" + energy + " energy)" : "");
+  const sections = [
+    ["Money & Prosperity", data.money],
+    ["Love & Relationships", data.love],
+    ["Career & Success", data.career],
+    [tarotTitle, data.tarot.text, "destiny-tarot"],
+    ["Power month — " + data.power.month, data.power.text],
+    ["Mindful month — " + data.mindful.month, data.mindful.text],
+    ["Your 2027 affirmation", data.affirmation, "destiny-affirmation"],
+  ];
+  for (const [label, body, className = ""] of sections) {
+    const box = add(root, "section", "", "destiny-section " + className);
+    if (className === "destiny-tarot") box.append(tarotArt(data.tarot));
+    add(box, "h3", label);
+    add(box, "p", body);
+  }
+  add(root, "p", data.disclaimer, "note");
+  add(root, "p", data.message || "May your day be filled with love, joy, magic, and beautiful new beginnings.", "birthday-footer");
+  exportButtons(root, data, { theme, sample, statsFields, sections });
+  if (sample) {
+    const close = add(root, "button", "Close sample", "btn secondary");
+    close.onclick = () => {
+      root.hidden = true;
+      root.replaceChildren();
+      $("sampleReading").focus();
+    };
+  } else {
+    $("sampleReading").hidden = true;
+  }
+  root.scrollIntoView({ block: "start" });
+}
 $("sampleReading").onclick=()=>reading({name:"Alex",theme:$("cardTheme").value,stats:lifeStats("1978-02-13","2026-12-13"),life:4,lifeTitle:"The Builder",lifeText:"Build lasting foundations with patience, dedication and flexibility.",year:8,yearTitle:"Achievement",yearText:"Reflect on goals, responsibility and what meaningful achievement looks like.",money:"Review your budget and define practical financial priorities.",love:"Practice honesty, mutual respect and balanced commitments.",career:"Set achievable goals and recognize steady progress.",tarot:{roman:"XVII",name:"The Star",symbol:"★",text:"Hope, renewal and inspiration. Reconnect with your dreams through small steps."},power:{month:"September",text:"A symbolic focus on organization and responsible use of resources."},mindful:{month:"October",text:"Reflect, complete unfinished tasks and release unhelpful habits."},affirmation:"I honor my worth and build my future one thoughtful step at a time.",disclaimer:"Illustrative sample only. Your purchased card is personalized. Numerology and tarot are symbolic tools for entertainment and reflection, not predictions."},true);
 function loadPurchaseAnalytics(purchase) {
   const script = document.createElement("script");

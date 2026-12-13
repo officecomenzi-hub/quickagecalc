@@ -81,6 +81,7 @@ try{
   assert.equal(route.request().postDataJSON().access,"example_only");
   await route.fulfill({json:{reading,purchase:null}});
  });
+ await page.addInitScript(() => { window.print = () => {}; });
  await page.goto(origin+cardPath+"#session_id=cs_live_FIXTURE&access=example_only");
  await page.getByText("Your personal reading",{exact:true}).waitFor();
  assert.equal(await page.locator("#paidReading").getByRole("button",{name:"Print / save your Destiny Card"}).isVisible(),true);
@@ -89,6 +90,24 @@ try{
  assert.equal(await page.locator('script[src$="purchase-analytics.js"]').count(),0);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await page.locator("#paidReading").screenshot({path:"birthday-visual-samples/paid-card-mobile.png",animations:"disabled",timeout:10000});
+ const downloadReady=page.waitForEvent("download");
+ await page.getByRole("button",{name:"Download A4 image (PNG)"}).click();
+ const download=await downloadReady;
+ assert.equal(download.suggestedFilename(),"QuickAgeCalc-Birthday-Card-A4.png");
+ const exportPath="birthday-visual-samples/paid-card-a4.png";
+ await download.saveAs(exportPath);
+ const png=await readFile(exportPath);
+ assert.equal(png.readUInt32BE(16),2480);
+ assert.equal(png.readUInt32BE(20),3508);
+ assert.equal(png.toString("ascii",37,41),"pHYs");
+ assert.equal(png.readUInt32BE(41),11811);
+ assert.equal(png.readUInt32BE(45),11811);
+ await page.getByRole("button",{name:"Print / save your Destiny Card"}).click();
+ await page.locator("body.birthday-a4-printing").waitFor();
+ const pdf=await page.pdf({path:"birthday-visual-samples/paid-card-a4.pdf",preferCSSPageSize:true,printBackground:true});
+ assert.equal((pdf.toString("latin1").match(/\/Type \/Page\b/g)||[]).length,1);
+ await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+ assert.equal(await page.locator(".birthday-a4-sheet").count(),0);
  await page.close();
  console.log("Birthday Chromium layout, calculations, animation, replay and private link checks passed.");
 }finally{await browser.close();await new Promise(r=>server.close(r))}
