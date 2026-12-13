@@ -30,6 +30,9 @@ try{
   await page.route("https://**/*",route=>route.abort());
   await page.clock.setFixedTime(new Date("2026-12-12T12:00:00Z"));
   const response=await page.goto(origin+cardPath);assert.equal(response.status(),200);
+  const hero=await page.locator(".gift-photo").boundingBox();
+  assert.ok(hero && hero.y < height && hero.y + hero.height > 0,
+    "The original gift should appear in the opening viewport");
   await page.locator("#birth").fill("1978-02-13");
   assert.equal(await page.locator("#asof").count(),0);
   await page.locator("#generate").click();

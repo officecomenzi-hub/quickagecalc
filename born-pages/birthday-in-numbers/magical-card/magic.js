@@ -9,9 +9,10 @@ const set=(id,v)=>{$(id).textContent=v};
 function particle(cls,i){const e=document.createElement("i");e.className=cls;e.style.setProperty("--x",(Math.random()*100)+"%");e.style.setProperty("--y",(Math.random()*100)+"%");e.style.setProperty("--c",colors[i%colors.length]);e.style.setProperty("--s",(11+Math.random()*22)+"px");e.style.setProperty("--t",(5+Math.random()*7)+"s");e.style.setProperty("--d",(-Math.random()*8)+"s");return e}
 for(let i=0;i<42;i++){const e=particle("magic-particle",i);e.textContent=i%3===0?"♥":"✦";scene.append(e)}
 for(let i=0;i<44;i++)scene.append(particle("magic-confetti",i));
-const giftEffects = card.querySelector(".gift-effects");
+const giftEffects = document.querySelector(".gift-effects");
 function burst(wish = false) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const maxDistance = Math.min(giftEffects.clientWidth * .9, 370);
   const symbols = ["♥", "✦", "✧", "★", "◆", "✶", "●"];
   for (let i = 0; i < (wish ? 100 : 78); i++) {
     const piece = particle("magic-burst", i);
@@ -20,7 +21,7 @@ function burst(wish = false) {
     piece.style.setProperty("--y", "43%");
     piece.style.setProperty("--d", Math.random() * .38 + "s");
     const angle = Math.random() * Math.PI * 2;
-    const distance = 35 + Math.random() * Math.min(giftEffects.clientWidth * .9, 370);
+    const distance = 35 + Math.random() * maxDistance;
     piece.style.setProperty("--dx", Math.cos(angle) * distance + "px");
     piece.style.setProperty("--dy", Math.sin(angle) * distance + "px");
     piece.style.setProperty("--rot", (Math.random() * 700 - 350) + "deg");
