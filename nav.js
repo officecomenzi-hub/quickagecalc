@@ -180,6 +180,7 @@
     }
     var headerHTML = '<header class="qac-global-header"><div class="qac-header-inner"><a class="logo" href="/"><span>Quick</span>AgeCalc</a><nav aria-label="Main navigation">' +
       link(['/', 'Home']) + group('Age &amp; Date Tools', ageTools) + group('Numerology', numerologyTools) +
+      link(['/birthday-in-numbers/magical-card/', 'Magical Birthday Card']) +
       '<a class="qac-destiny-cta" href="/numerology-calculator/#purchase">2027 Destiny Code</a></nav></div></header>';
     var year = new Date().getFullYear();
     var footerHTML = '<footer class="qac-global-footer"><div class="qac-footer-inner">' +
