@@ -18,7 +18,7 @@ function liveReady(env) {
     env.RESEND_API_KEY && env.REPORT_LINK_SECRET?.length >= 32);
 }
 const configured=env=>fulfillmentConfigured(env)&&env.CHECKOUT_TEST_ENABLED==="true";
-async function stripe(env,path,body){const r=await fetch("https://api.stripe.com/v1/"+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+env.STRIPE_SECRET_KEY,...(body?{"Content-Type":"application/x-www-form-urlencoded"}:{})},body});if(!r.ok){const error=Error("Stripe request failed");error.stripeStatus=r.status;const data=await r.json().catch(()=>null);error.stripeCode=data?.error?.code||data?.error?.type;throw error}return r.json()}
+async function stripe(env,path,body){const r=await fetch("https://api.stripe.com/v1/"+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+env.STRIPE_SECRET_KEY,...(body?{"Content-Type":"application/x-www-form-urlencoded"}:{})},body});if(!r.ok){const error=Error("Stripe request failed");error.stripeStatus=r.status;const data=await r.json().catch(()=>null);error.stripeCode=data?.error?.code||data?.error?.type;error.stripeDetails=data?.error?.message;throw error}return r.json()}
 function cookie(req){return (req.headers.get("Cookie")||"").match(/(?:^|;\s*)qac_order=([a-f0-9]{64})(?:;|$)/)?.[1]}
 function token(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,"0")).join("")}
 async function digest(s){return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,"0")).join("")}
@@ -50,7 +50,8 @@ if(path.startsWith("/api/numerology/birthday-test/")){
  }catch(error){
    if(error.stripeStatus&&await test.authorized(req)){
     const code=/^[a-z0-9_]{1,60}$/.test(error.stripeCode||"")?error.stripeCode:"api_error";
-    return json({error:`Stripe Test rejected the request (${error.stripeStatus}, ${code}).`},502);
+    const details=typeof error.stripeDetails==="string"?error.stripeDetails.slice(0,320):undefined;
+    return json({error:`Stripe Test rejected the request (${error.stripeStatus}, ${code}).`,details},502);
    }
    return json({error:"Unable to process this birthday order."},502);
  }
