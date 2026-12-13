@@ -27,9 +27,10 @@ try{
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.route("https://**/*",route=>route.abort());
+  await page.clock.setFixedTime(new Date("2026-12-12T12:00:00Z"));
   const response=await page.goto(origin+cardPath);assert.equal(response.status(),200);
   await page.locator("#birth").fill("1978-02-13");
-  await page.locator("#asof").fill("2026-12-12");
+  assert.equal(await page.locator("#asof").count(),0);
   await page.locator("#generate").click();
   await page.waitForFunction(()=>document.querySelector("#days").textContent==="17,834");
   await page.waitForTimeout(3300);
@@ -45,10 +46,10 @@ try{
   await page.screenshot({path:"birthday-visual-samples/"+label+".png",fullPage:true,animations:"allow"});
   await page.locator("#wish").click();assert.equal(await page.locator("#wish").innerText(),"Wish made! May your new year be beautiful.");
   await page.locator("#replay").click();assert.equal(await page.locator("#wish").innerText(),"Make a wish");
-  await page.locator("#birth").fill("2019-09-16");await page.locator("#asof").fill("2026-09-17");
+  await page.clock.setFixedTime(new Date("2026-09-17T12:00:00Z"));await page.locator("#birth").fill("2019-09-16");
   assert.equal(await page.locator("#days").innerText(),"2,558");
   assert.equal(await page.locator("#seconds").innerText(),"221,011,200");
-  assert.deepEqual(errors,[]);
+  await page.locator("#cardTheme").selectOption("blue");assert.equal(await page.locator("#card").getAttribute("data-theme"),"blue");await page.locator("#cardLang").selectOption("ro");assert.equal(await page.locator("#greeting").innerText(),"La mulți ani!");await page.locator("#cardLang").selectOption("en");assert.deepEqual(errors,[]);
   await page.locator("#sampleReading").click();assert.equal(await page.locator("#paidReading").isVisible(),true);assert.match(await page.locator("#paidReading").innerText(),/Illustrative sample/);await page.locator("#paidReading").getByRole("button",{name:"Close sample"}).click();await page.close();
  }
  // Delay either response explicitly so the assertion proves both possible orders.
