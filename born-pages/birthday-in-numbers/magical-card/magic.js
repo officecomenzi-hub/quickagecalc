@@ -9,9 +9,27 @@ const set=(id,v)=>{$(id).textContent=v};
 function particle(cls,i){const e=document.createElement("i");e.className=cls;e.style.setProperty("--x",(Math.random()*100)+"%");e.style.setProperty("--y",(Math.random()*100)+"%");e.style.setProperty("--c",colors[i%colors.length]);e.style.setProperty("--s",(11+Math.random()*22)+"px");e.style.setProperty("--t",(5+Math.random()*7)+"s");e.style.setProperty("--d",(-Math.random()*8)+"s");return e}
 for(let i=0;i<42;i++){const e=particle("magic-particle",i);e.textContent=i%3===0?"♥":"✦";scene.append(e)}
 for(let i=0;i<44;i++)scene.append(particle("magic-confetti",i));
-function burst(wish=false){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const symbols=["♥","✦","✧","★","◆","✶","●"];const origin=card.querySelector(".magic-gift").getBoundingClientRect(), bounds=card.getBoundingClientRect();for(let i=0;i<(wish?100:78);i++){const e=particle("magic-burst",i);e.textContent=symbols[i%symbols.length];e.style.setProperty("--x",(origin.left+origin.width/2-bounds.left)+"px");e.style.setProperty("--y",(origin.top+origin.height*.43-bounds.top)+"px");e.style.setProperty("--d",Math.random()*.38+"s");const a=Math.random()*Math.PI*2,r=35+Math.random()*Math.min(origin.width*.9,370);e.style.setProperty("--dx",Math.cos(a)*r+"px");e.style.setProperty("--dy",Math.sin(a)*r+"px");e.style.setProperty("--rot",(Math.random()*700-350)+"deg");scene.append(e);setTimeout(()=>e.remove(),2700)}}
+const giftEffects = card.querySelector(".gift-effects");
+function burst(wish = false) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const symbols = ["♥", "✦", "✧", "★", "◆", "✶", "●"];
+  for (let i = 0; i < (wish ? 100 : 78); i++) {
+    const piece = particle("magic-burst", i);
+    piece.textContent = symbols[i % symbols.length];
+    piece.style.setProperty("--x", "50%");
+    piece.style.setProperty("--y", "43%");
+    piece.style.setProperty("--d", Math.random() * .38 + "s");
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 35 + Math.random() * Math.min(giftEffects.clientWidth * .9, 370);
+    piece.style.setProperty("--dx", Math.cos(angle) * distance + "px");
+    piece.style.setProperty("--dy", Math.sin(angle) * distance + "px");
+    piece.style.setProperty("--rot", (Math.random() * 700 - 350) + "deg");
+    giftEffects.append(piece);
+    setTimeout(() => piece.remove(), 2700);
+  }
+}
 function chime(){if(!sound)return;try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{});let t=ac.currentTime;[659,784,988,1175,1319,1568].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),s=t+i*.075;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.045,s+.035);g.gain.exponentialRampToValueAtTime(.0001,s+1);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+1.05)})}catch{}}
-function play(){clearTimeout(timer);clearTimeout(burstTimer);scene.querySelectorAll('.magic-burst').forEach(e=>e.remove());card.classList.remove("play","wish");void card.offsetWidth;card.classList.add("play");$("wish").disabled=true;set("wish","Make a wish");timer=setTimeout(()=>{$("wish").disabled=false},3000);burstTimer=setTimeout(()=>{if(card.classList.contains("play")&&!card.classList.contains("wish")){burst();chime()}},1250)}
+function play(){clearTimeout(timer);clearTimeout(burstTimer);giftEffects.querySelectorAll('.magic-burst').forEach(e=>e.remove());card.classList.remove("play","wish");void card.offsetWidth;card.classList.add("play");$("wish").disabled=true;set("wish","Make a wish");timer=setTimeout(()=>{$("wish").disabled=false},3000);burstTimer=setTimeout(()=>{if(card.classList.contains("play")&&!card.classList.contains("wish")){burst();chime()}},1250)}
 function availability(){buy.disabled=!enabled||!current||busy;set("buy",busy?"Opening secure checkout…":enabled?"Unlock my 2027 Destiny Card — $2.99":"Checkout not available yet")}
 function generate(replay=true){try{const stats=lifeStats($("birth").value,localToday());current=$("birth").value;for(const [id,v] of Object.entries(stats)){if($(id))set(id,v)}set("cardName",$("name").value.trim()||"Birthday Star");set("cardDate","Born on "+stats.born);set("bornTitle","Born on "+stats.born+"? Here’s your life in numbers!");set("cardMessage",$("message").value.trim()||"May your next trip around the Sun be your most beautiful one yet.");set("note","Generation ranges vary. Birthstones, flowers and zodiac use conventional associations. Chinese zodiac uses the lunar calendar when supported.");if(replay)play()}catch(e){current=null;set("note",e.message)}availability()}
 $("birth").max=localToday();

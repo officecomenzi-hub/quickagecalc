@@ -7,7 +7,7 @@ import {birthdayProfile,birthdayReading} from "../src/birthday-reading.js";
 import {lifeStats} from "../born-pages/birthday-in-numbers/magical-card/life-stats.js";
 
 const cardPath="/birthday-in-numbers/magical-card/";
-const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8"};
+const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".webp":"image/webp"};
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,"http://localhost");
  if(url.pathname==="/api/numerology/birthday/status"){res.setHeader("Content-Type","application/json");res.end(JSON.stringify({enabled:false,amount:299,currency:"usd"}));return}
@@ -34,16 +34,23 @@ try{
   assert.equal(await page.locator("#asof").count(),0);
   await page.locator("#generate").click();
   await page.waitForFunction(()=>document.querySelector("#days").textContent==="17,834");
-  await page.waitForTimeout(3300);
+  await page.locator(".gift-effects .magic-burst").first().waitFor({state:"attached"});
+  await page.waitForTimeout(2050);
   assert.equal(await page.locator("#seconds").innerText(),"1,540,857,600");
   assert.equal(await page.locator("#chinese").innerText(),"Earth Horse");
   assert.equal(await page.locator("#countdown").innerText(),"63");
   assert.equal(await page.locator("#buy").isDisabled(),true);
   assert.equal(await page.locator(".magic-confetti").count(),44);
   assert.equal(await page.locator(".magic-particle").count(),42);
-  const state=await page.evaluate(()=>({viewport:innerWidth,scroll:document.documentElement.scrollWidth,lid:getComputedStyle(document.querySelector(".gift-lid")).transform,glow:getComputedStyle(document.querySelector(".magic-ray")).opacity}));
+  const state=await page.evaluate(()=>{
+   const image=document.querySelector(".gift-photo");
+   const butterfly=document.querySelector(".gift-butterfly");
+   return {viewport:innerWidth,scroll:document.documentElement.scrollWidth,
+    image:image.naturalWidth,animation:getComputedStyle(butterfly).animationName};
+  });
   assert.ok(state.scroll<=state.viewport+1,JSON.stringify(state));
-  assert.notEqual(state.lid,"none");assert.ok(Number(state.glow)>.4);assert.equal(await page.locator(".gift-cake").count(),0);
+  assert.equal(state.image,540);
+  assert.notEqual(state.animation,"none");
   await page.screenshot({path:"birthday-visual-samples/"+label+".png",fullPage:true,animations:"allow"});
   await page.locator("#wish").click();assert.equal(await page.locator("#wish").innerText(),"Wish made! May your new year be beautiful.");
   await page.locator("#replay").click();assert.equal(await page.locator("#wish").innerText(),"Make a wish");
