@@ -30,6 +30,7 @@ globalThis.fetch = async (input, options) => {
   assert.equal(url.hostname, "api.stripe.com");
   assert.equal(options.headers.Authorization, `Bearer ${env.STRIPE_LIVE_SECRET_KEY}`);
   if (url.pathname === "/v1/checkout/sessions") {
+    assert.equal(options.body.get("managed_payments[enabled]"), "false");
     assert.equal(options.body.get("line_items[0][price]"), price);
     assert.equal(options.body.get("line_items[0][quantity]"), "1");
     assert.equal(options.body.get("success_url"), `${origin}/birthday-in-numbers/magical-card/#session_id={CHECKOUT_SESSION_ID}`);
