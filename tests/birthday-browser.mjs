@@ -50,7 +50,7 @@ try{
   assert.equal(await page.locator("#days").innerText(),"2,558");
   assert.equal(await page.locator("#seconds").innerText(),"221,011,200");
   await page.locator("#cardTheme").selectOption("blue");assert.equal(await page.locator("#card").getAttribute("data-theme"),"blue");assert.equal(await page.locator("#cardLang").count(),0);assert.equal((await page.locator("#greeting").textContent()).trim(),"Happy Birthday!");assert.deepEqual(errors,[]);
-  await page.locator("#sampleReading").click();assert.equal(await page.locator("#paidReading").isVisible(),true);assert.match(await page.locator("#paidReading").innerText(),/Illustrative sample/);await page.locator("#paidReading").getByRole("button",{name:"Close sample"}).click();await page.close();
+  await page.locator("#sampleReading").click();assert.equal(await page.locator("#paidReading").isVisible(),true);assert.match(await page.locator("#paidReading").innerText(),/Illustrative sample/);assert.equal(await page.locator(".birthday-stat").count(),18);assert.match(await page.locator("#paidReading").innerText(),/17\/8 energy/);assert.match(await page.locator("#paidReading").innerText(),/Happy Birthday, Alex!/);await page.locator("#paidReading").getByRole("button",{name:"Close sample"}).click();await page.close();
  }
  // Delay either response explicitly so the assertion proves both possible orders.
  for (const first of ["order","status"]) {
