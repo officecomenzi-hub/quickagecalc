@@ -17,8 +17,10 @@ $("generate").onclick=()=>generate();$("replay").onclick=play;
 for(const id of ["birth","name","message"])$(id).addEventListener("input",()=>generate(false));
 $("wish").onclick=()=>{card.classList.add("wish");set("wish","Wish made! May your new year be beautiful.");$("wish").disabled=true;burst(true);chime()};
 $("sound").onclick=()=>{sound=!sound;$("sound").setAttribute("aria-pressed",String(sound));set("sound",sound?"Mute sound":"Enable sound");if(sound)chime();else if(ac)ac.suspend().catch(()=>{})};
-async function request(action,data){const r=await fetch(api+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data),cache:"no-store"});const result=await r.json();if(!r.ok)throw Error(result.error||"Please try again.");return result}
-fetch(api+"status",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(r=>{enabled=r?.enabled===true&&r.amount===299&&r.currency==="usd";set("payNote",enabled?"One-time payment · Secure Stripe checkout":"Premium checkout is not enabled yet.");availability()}).catch(()=>set("payNote","Premium checkout is not enabled yet."));
+const testToken=location.hostname.endsWith(".workers.dev")?new URLSearchParams(location.hash.slice(1)).get("qa"):null;
+const testHeaders=/^[a-f0-9]{64}$/.test(testToken||"")?{"X-QuickAgeCalc-Birthday-Test":testToken}:{};
+async function request(action,data){const r=await fetch(api+action,{method:"POST",headers:{"Content-Type":"application/json",...testHeaders},body:JSON.stringify(data),cache:"no-store"});const result=await r.json();if(!r.ok)throw Error(result.error||"Please try again.");return result}
+fetch(api+"status",{headers:testHeaders,cache:"no-store"}).then(r=>r.ok?r.json():null).then(r=>{enabled=r?.enabled===true&&r.amount===299&&r.currency==="usd";set("payNote",enabled?(r.test?"Stripe test mode · No real payment":"One-time payment · Secure Stripe checkout"):"Premium checkout is not enabled yet.");availability()}).catch(()=>set("payNote","Premium checkout is not enabled yet."));
 buy.onclick=async()=>{if(!enabled||!current||busy)return;busy=true;availability();try{const r=await request("checkout",{dob:current,asof:localToday(),name:$("name").value.trim().slice(0,28),message:$("message").value.trim().slice(0,200),theme:$("cardTheme").value,amount:299});if(new URL(r.url).origin!=="https://checkout.stripe.com")throw Error("Invalid checkout link.");location.assign(r.url)}catch(e){set("payNote",e.message);busy=false;availability()}};
 const NS="http://www.w3.org/2000/svg";
 function tarotArt(t){const s=document.createElementNS(NS,"svg");s.setAttribute("viewBox","0 0 160 245");s.setAttribute("class","tarot-art");s.setAttribute("role","img");s.setAttribute("aria-label",t.name+" — symbolic original illustration");const add=(tag,attrs,txt)=>{const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(txt)el.textContent=txt;s.append(el)};add("rect",{x:2,y:2,width:156,height:241,rx:11,fill:"#25103c",stroke:"#e9be68","stroke-width":3});add("rect",{x:10,y:10,width:140,height:225,rx:6,fill:"none",stroke:"#a77c49"});for(let i=0;i<18;i++)add("circle",{cx:17+i*47%126,cy:40+i*31%130,r:i%3===0?1.8:1,fill:"#ffe4a3"});add("circle",{cx:80,cy:111,r:45,fill:"none",stroke:"#bd8c55"});add("text",{x:80,y:31,fill:"#ffe4a3","text-anchor":"middle","font-size":15},t.roman);add("text",{x:80,y:134,fill:"#ffe4a3","text-anchor":"middle","font-size":64},t.symbol);add("text",{x:80,y:209,fill:"#ffe4a3","text-anchor":"middle","font-size":12},t.name.toUpperCase());return s}
@@ -44,7 +46,7 @@ async function recover() {
   try {
     const result = await request("order", { session_id, access });
     reading(result.reading);
-    set("orderNote", "Your paid card is ready. Keep your private recovery email.");
+    set("orderNote", result.testEmailSent ? "Your test card is ready. Check your test inbox for the private recovery email." : "Your paid card is ready. Keep your private recovery email.");
 
     // An email recovery is never a new purchase, and its private URL stays analytics-free.
     if (!access && result.purchase) {
