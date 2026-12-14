@@ -180,14 +180,14 @@
     }
     var headerHTML = '<header class="qac-global-header"><div class="qac-header-inner"><a class="logo" href="/"><span>Quick</span>AgeCalc</a><nav aria-label="Main navigation">' +
       link(['/', 'Home']) + group('Age &amp; Date Tools', ageTools) + group('Numerology', numerologyTools) +
-      link(['/birthday-in-numbers/magical-card/', 'Magical Birthday Card']) +
+      link(['/birthday-in-numbers/magical-card/', 'Magical Birthday Card']) + link(['/affiliates/', 'Affiliate Program']) +
       '<a class="qac-destiny-cta" href="/numerology-calculator/#purchase">2027 Destiny Code</a></nav></div></header>';
     var year = new Date().getFullYear();
     var footerHTML = '<footer class="qac-global-footer"><div class="qac-footer-inner">' +
       '<div class="qac-footer-grid"><div><strong>QuickAgeCalc</strong><p>Free online age, date and numerology tools.</p></div>' +
       '<div><strong>Age &amp; Date Tools</strong>' + ageTools.slice(0,8).map(link).join('') + '</div>' +
       '<div><strong>Numerology</strong>' + numerologyTools.map(link).join('') + '</div></div>' +
-      '<p class="qac-footer-legal">© ' + year + ' QuickAgeCalc · <a href="/privacy/">Privacy Policy</a> · <a href="/about/">About</a> · <a href="/contact/">Contact</a></p>' +
+      '<p class="qac-footer-legal">© ' + year + ' QuickAgeCalc · <a href="/privacy/">Privacy Policy</a> · <a href="/about/">About</a> · <a href="/contact/">Contact</a> · <a href="/affiliates/">Affiliate Program</a></p>' +
       '<p class="qac-social-links"><a href="https://www.facebook.com/quickagecalc/" target="_blank" rel="noopener noreferrer">Facebook</a> · <a href="https://www.instagram.com/quickagecalc/" target="_blank" rel="noopener noreferrer">Instagram</a> · <a href="https://www.youtube.com/@quickagecalc" target="_blank" rel="noopener noreferrer">YouTube</a></p>' +
       '<p class="qac-footer-note">Numerology is for entertainment and self-reflection only. For information about data processing, see our <a href="/privacy/">Privacy Policy</a>.</p></div></footer>';
 
