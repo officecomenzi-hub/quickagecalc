@@ -176,6 +176,14 @@ export async function handleRequest(request,env,fetcher=(input,init)=>globalThis
     // Fulfillment uses the INS notification. Do not retain return parameters in the visible URL.
     return new Response(null, {status:303, headers:{...headers, Location:origin + "/thank-you"}});
   }
+  if (env.CLICKBANK_MODE === "live" && ["GET","HEAD"].includes(request.method) && pathname === "/pitch") {
+    return new Response(null, {status:302, headers:{...headers, Location:"https://quickagecalc.com/numerology-calculator/"}});
+  }
+  if (env.CLICKBANK_MODE === "live" && request.method === "GET" && pathname === "/thank-you") {
+    return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><title>Your order | QuickAgeCalc</title><main><h1>Your QuickAgeCalc order</h1><p>Open the private order link from your confirmation email to access your report.</p><p><a href="https://quickagecalc.com/contact/">Contact QuickAgeCalc</a> if you need help.</p></main></html>', {
+      headers:{...headers,"Content-Type":"text/html; charset=utf-8","X-Robots-Tag":"noindex"},
+    });
+  }
   if (request.method === "GET" && ["/pitch","/thank-you"].includes(pathname)) {
     const testPreview = env.CLICKBANK_MODE === "test" && searchParams.get("checkout") === "test";
     return landingPage(pathname, env, testPreview);
