@@ -1,0 +1,17 @@
+{
+  // Dedicated configuration for the Gumroad staging Worker and its D1 database.
+  "name": "quickagecalc-gumroad-staging",
+  "account_id": "6afc03c9cded2c2ed43b2c4fbfa55e4e",
+  "main": "gumroad-worker.mjs",
+  "compatibility_date": "2026-05-02",
+  "workers_dev": true,
+  "vars": {
+    "GUMROAD_ORDER_ORIGIN": "https://quickagecalc-gumroad-staging.officecomenzi.workers.dev"
+  },
+  "d1_databases": [{
+    "binding": "ORDERS",
+    "database_name": "quickagecalc-gumroad-staging",
+    "database_id": "b1a2e693-3e03-4e57-a21d-37ceadea0d89",
+    "migrations_dir": "gumroad-migrations"
+  }]
+}
