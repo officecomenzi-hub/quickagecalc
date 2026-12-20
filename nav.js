@@ -166,7 +166,7 @@
       ['/dog-age/', 'Dog Age'], ['/cat-age/', 'Cat Age'], ['/age-questions/', 'Age Questions']
     ];
     var numerologyTools = [
-      ['/numerology-calculator/', 'Numerology 2027'], ['/angel-numbers/', 'Angel Numbers'],
+      ['/make-a-wish/', 'Free 2027 Mantra'], ['/numerology-calculator/', 'Numerology 2027'], ['/angel-numbers/', 'Angel Numbers'],
       ['/love-compatibility-calculator/', 'Love Compatibility'], ['/daily-numerology/', 'Daily Numerology'],
       ['/destiny-matrix-calculator/', 'Destiny Matrix'], ['/name-numerology-calculator/', 'Name Numerology']
     ];

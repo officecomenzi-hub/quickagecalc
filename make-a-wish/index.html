@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free 2027 Personal Year Mantra &amp; Phone Wallpaper | QuickAgeCalc</title>
+<meta name="description" content="Calculate your 2027 Personal Year and create a free personalized numerology affirmation wallpaper for money, love, career or inner peace. Choose your language and color.">
+<link rel="canonical" href="https://quickagecalc.com/make-a-wish/">
+<link rel="icon" href="/favicon.ico">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="./wish.css">
+<script src="/nav.js" defer></script>
+<script type="module" src="./wish.mjs"></script>
+</head>
+<body>
+<main class="wish-main">
+  <header class="wish-hero">
+    <p class="wish-kicker">QUICKAGECALC · 2027</p>
+    <h1 data-i18n="title">Make a Wish for 2027</h1>
+    <p data-i18n="intro">Create your free personal mantra and carry your intention into the new year.</p>
+    <span class="wish-free" data-i18n="free">Free, no registration</span>
+  </header>
+  <div class="wish-layout">
+    <section class="wish-panel wish-form-panel" aria-label="Personalize your mantra">
+      <form id="wish-form">
+        <label for="language" data-i18n="language">Language</label>
+        <select id="language"><option value="en">English</option><option value="ro">Română</option><option value="es">Español</option><option value="it">Italiano</option><option value="fr">Français</option></select>
+        <fieldset>
+          <legend data-i18n="birthday">Your birthday</legend>
+          <div class="wish-birthday">
+            <div><label for="day" data-i18n="day">Day</label><select required id="day"><option value="">Day</option></select></div>
+            <div><label for="month" data-i18n="month">Month</label><select required id="month"><option value="">Month</option></select></div>
+          </div>
+          <p class="wish-small" data-i18n="privacy">Only day and month are needed. Your birth details never leave this page.</p>
+        </fieldset>
+        <fieldset>
+          <legend data-i18n="wish">Choose your wish</legend>
+          <div class="wish-options" id="theme-options">
+            <label class="wish-option"><input type="radio" name="theme" value="money" checked><span class="wish-option-icon" aria-hidden="true">✦</span><span data-theme="money">Money &amp; Prosperity</span></label>
+            <label class="wish-option"><input type="radio" name="theme" value="love"><span class="wish-option-icon" aria-hidden="true">♡</span><span data-theme="love">Love &amp; Connection</span></label>
+            <label class="wish-option"><input type="radio" name="theme" value="career"><span class="wish-option-icon" aria-hidden="true">↗</span><span data-theme="career">Career &amp; Purpose</span></label>
+            <label class="wish-option"><input type="radio" name="theme" value="peace"><span class="wish-option-icon" aria-hidden="true">☾</span><span data-theme="peace">Inner Peace</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend data-i18n="color">Choose your wallpaper color</legend>
+          <div class="wish-colors">
+            <label class="wish-color"><input type="radio" name="color" value="emerald" checked><span class="wish-swatch emerald" aria-hidden="true"></span><span data-color="emerald">Emerald gold</span></label>
+            <label class="wish-color"><input type="radio" name="color" value="rose"><span class="wish-swatch rose" aria-hidden="true"></span><span data-color="rose">Rose gold</span></label>
+            <label class="wish-color"><input type="radio" name="color" value="sapphire"><span class="wish-swatch sapphire" aria-hidden="true"></span><span data-color="sapphire">Midnight sapphire</span></label>
+          </div>
+        </fieldset>
+        <button class="wish-primary" type="submit" data-i18n="generate">Create my free mantra</button>
+      </form>
+      <p class="wish-status" id="status" role="status" aria-live="polite"></p>
+      <noscript>Enable JavaScript to calculate your Personal Year and save a wallpaper.</noscript>
+    </section>
+    <section class="wish-panel wish-preview" id="preview" aria-labelledby="preview-title">
+      <h2 id="preview-title" data-i18n="preview">Your personal wallpaper</h2>
+      <p class="wish-small preview-description" id="preview-description" data-i18n="sample">Example wallpaper — select your birthday to make yours.</p>
+      <canvas id="wallpaper" width="1080" height="1920" role="img" aria-label="Example 2027 affirmation wallpaper"></canvas>
+      <div id="result-copy" class="wish-result-copy" hidden><strong id="personal-number"></strong><p id="mantra-text"></p><p id="master-note" class="wish-small" hidden data-i18n="master">Your mantra uses the single-digit cycle.</p></div>
+      <div class="wish-actions">
+        <button id="download" type="button" class="wish-primary" disabled data-i18n="download">Download PNG</button>
+        <button id="share" type="button" class="wish-secondary" hidden disabled data-i18n="share">Share image</button>
+      </div>
+      <p class="wish-small" data-i18n="saveHelp">On phones, tap Download PNG or use Share image to save to Photos or Files. If a browser opens the image instead, touch and hold to save.</p>
+    </section>
+  </div>
+  <section class="wish-panel wish-about">
+    <h2 data-i18n="methodTitle">How is your number calculated?</h2>
+    <p data-i18n="method">We use the same Personal Year calculation as QuickAgeCalc’s 2027 calculator. Master numbers 11 and 22 are shown with their single-digit mantra number (11/2, 22/4).</p>
+    <p data-i18n="example">Example: 14 July → 5.</p>
+    <p class="wish-small" data-i18n="note">Numerology is a symbolic tool for self-reflection and entertainment, not a prediction or a guarantee.</p>
+  </section>
+  <section class="wish-panel wish-report">
+    <div><h2 data-i18n="reportTitle">Explore your complete 2027 reading</h2><p data-i18n="report">Discover your Life Path, annual themes and monthly reflection prompts.</p></div>
+    <a class="wish-secondary" href="/numerology-calculator/" data-i18n="reportLink">Explore 2027 Destiny Code</a>
+  </section>
+</main>
+<footer><a href="/">QuickAgeCalc</a> · <a href="/privacy/">Privacy Policy</a></footer>
+</body>
+</html>

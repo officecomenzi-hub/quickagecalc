@@ -1,0 +1,53 @@
+:root{color-scheme:dark;--wish-bg:#100e18;--wish-panel:#1d1928;--wish-border:#6a5540;--wish-gold:#f0d293;--wish-light:#fff5e3;--wish-muted:#d8cddf;--wish-black:#171021}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 30% 0%,#30223d 0,transparent 55%),#100e18;color:var(--wish-light);font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.wish-main{width:min(1120px,100%);margin:0 auto;padding:24px clamp(14px,4vw,36px) 42px}
+.wish-hero{text-align:center;padding:clamp(25px,6vw,66px) 0 32px}
+.wish-kicker{font-size:.77rem;letter-spacing:.24em;color:#e3c18a;font-weight:600;margin:0 0 12px}
+.wish-hero h1{font:700 clamp(2.4rem,6.3vw,4.6rem)/1.08 Georgia,serif;color:#f7d99f;margin:0 0 16px}
+.wish-hero>p:not(.wish-kicker){max-width:620px;margin:0 auto 16px;color:var(--wish-muted);font-size:clamp(1rem,2vw,1.15rem)}
+.wish-free{display:inline-block;border:1px solid #816943;border-radius:20px;padding:4px 13px;color:#e8c788;font-size:.82rem}
+.wish-layout{display:grid;grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr);align-items:start;gap:22px}
+.wish-panel{background:linear-gradient(145deg,#272033,#191522);border:1px solid var(--wish-border);border-radius:24px;padding:clamp(18px,3vw,28px);box-shadow:0 18px 60px #06041048;min-width:0}
+.wish-panel h2{font:700 clamp(1.3rem,3vw,1.8rem)/1.22 Georgia,serif;color:var(--wish-gold);margin:0 0 12px}
+.wish-panel p{margin:8px 0;color:var(--wish-muted)}
+.wish-form-panel label,.wish-form-panel legend{font-weight:600}
+.wish-form-panel fieldset{margin:22px 0 0;padding:0;border:0;min-width:0}
+.wish-form-panel legend{margin-bottom:9px;color:var(--wish-gold)}
+.wish-form-panel select{background:#12101b;color:var(--wish-light);border:1px solid #79664c;padding:12px;border-radius:10px;font:inherit;width:100%;margin-top:5px;min-height:48px}
+.wish-birthday{display:grid;grid-template-columns:minmax(0,.65fr) minmax(0,1.35fr);gap:10px}
+.wish-birthday label{font-size:.85rem;color:var(--wish-muted)}
+.wish-small{font-size:.85rem;line-height:1.55}
+.wish-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.wish-option,.wish-color{display:flex;position:relative;align-items:center;gap:9px;background:#14111d;border:1px solid #65566d;border-radius:13px;padding:12px 10px;cursor:pointer;line-height:1.2;font-size:.91rem;min-height:68px}
+.wish-option input,.wish-color input{margin:0;accent-color:#e6c286;flex:none;width:16px;height:16px}
+.wish-option:has(input:checked),.wish-color:has(input:checked){border-color:#e8cc8d;background:#342b34;box-shadow:inset 0 0 0 1px #e8cc8d}
+.wish-option-icon{font-size:1.5rem;color:#f5d490;line-height:1}
+.wish-colors{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.wish-color{flex-direction:column;justify-content:center;text-align:center;padding:9px 5px;gap:7px;min-height:100px;font-size:.82rem}
+.wish-swatch{display:block;width:40px;height:23px;border:1px solid #f1d291;border-radius:8px}
+.emerald{background:linear-gradient(135deg,#01391d,#2b7c54)}.rose{background:linear-gradient(135deg,#4c122c,#9b4968)}.sapphire{background:linear-gradient(135deg,#081b45,#2c4f8d)}
+.wish-primary,.wish-secondary{display:inline-flex;align-items:center;justify-content:center;border-radius:12px;padding:13px 15px;min-height:48px;font:700 1rem/1.2 system-ui,sans-serif;cursor:pointer;text-decoration:none;text-align:center;transition:filter .15s;border:1px solid #dfbf7d}
+.wish-primary{background:linear-gradient(135deg,#f6deab,#d2ac61);color:#171020}
+.wish-secondary{background:transparent;color:var(--wish-gold)}
+.wish-primary:hover,.wish-secondary:hover{filter:brightness(1.1)}
+.wish-primary:disabled,.wish-secondary:disabled{opacity:.52;cursor:not-allowed}
+#wish-form>.wish-primary{width:100%;margin-top:24px}
+.wish-status{min-height:1.6em}
+.wish-preview{text-align:center}
+.wish-preview canvas{display:block;background:#0a1f19 url('./emerald.jpg') center/cover no-repeat;border-radius:13px;width:min(100%,328px);height:auto;aspect-ratio:9/16;margin:16px auto;box-shadow:0 12px 32px #0009;border:1px solid #8e7242}
+.preview-description{min-height:2.5em}
+.wish-result-copy strong{font:700 1.15rem Georgia,serif;color:var(--wish-gold)}
+.wish-result-copy p{font-size:.94rem}
+.wish-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:18px 0 10px}
+.wish-actions .wish-primary{min-width:170px}
+.wish-about,.wish-report{margin-top:20px}
+.wish-report{display:flex;gap:18px;align-items:center;justify-content:space-between}
+.wish-report a{flex-shrink:0;max-width:100%}
+.wish-about p:last-child{border-top:1px solid #6a5540;padding-top:12px}
+.wish-main button:focus-visible,.wish-main input:focus-visible,.wish-main select:focus-visible,.wish-main a:focus-visible{outline:3px solid #fff3cb;outline-offset:3px}
+.wish-main [hidden]{display:none!important}
+body>footer:not(.qac-global-footer){text-align:center;padding:20px}body>footer:not(.qac-global-footer) a{color:var(--wish-gold)}
+@media(max-width:740px){.wish-layout{grid-template-columns:1fr;gap:16px}.wish-hero{padding-top:24px}.wish-report{display:block}.wish-report a{margin-top:12px}.wish-form-panel .wish-option{min-height:70px}.wish-main{padding:18px 13px 30px}}
+@media(max-width:360px){.wish-options{grid-template-columns:1fr}.wish-color{font-size:.73rem}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
