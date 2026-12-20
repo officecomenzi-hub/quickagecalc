@@ -51,3 +51,5 @@ body>footer:not(.qac-global-footer){text-align:center;padding:20px}body>footer:n
 @media(max-width:740px){.wish-layout{grid-template-columns:1fr;gap:16px}.wish-hero{padding-top:24px}.wish-report{display:block}.wish-report a{margin-top:12px}.wish-form-panel .wish-option{min-height:70px}.wish-main{padding:18px 13px 30px}}
 @media(max-width:360px){.wish-options{grid-template-columns:1fr}.wish-color{font-size:.73rem}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+/* Shared navigation inserts a light share panel above the global footer. */
+.qac-share-panel{background:#f8f6f1;border-radius:14px}
