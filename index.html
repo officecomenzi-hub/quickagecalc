@@ -425,6 +425,25 @@
     .card { padding: 20px 16px; }
     .stats-grid { grid-template-columns: 1fr 1fr; }
   }
+
+  /* Numerology-first home, keeping every existing calculator on this URL. */
+  .qac-numerology-home { margin: 0 0 32px; }
+  .qac-numerology-banner { background: #211936; color: #fff; padding: clamp(24px, 5vw, 42px); border-radius: var(--radius); border: 1px solid #53446c; text-align: center; box-shadow: var(--shadow); }
+  .qac-numerology-banner h2 { font-family: 'Playfair Display', serif; font-size: clamp(2rem, 6vw, 3rem); color: #f9e3b0; line-height: 1.15; margin-bottom: 12px; }
+  .qac-numerology-banner p { font-size: 16px; line-height: 1.6; color: #eee7fa; max-width: 500px; margin: 0 auto 20px; }
+  .qac-numerology-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .qac-numerology-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 12px 18px; border: 1px solid #e8c986; border-radius: 8px; text-decoration: none; font-weight: 700; color: #fff; }
+  .qac-numerology-actions a:first-child { background: #e8c986; color: #211936; }
+  .qac-numerology-actions a:hover { background: #fff1cd; color: #211936; }
+  .qac-numerology-actions a:focus-visible, .qac-numerology-grid a:focus-visible { outline: 3px solid #c69b45; outline-offset: 3px; }
+  .qac-numerology-grid { margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .qac-numerology-grid a { display: block; padding: 18px; text-decoration: none; color: var(--text); background: var(--white); border: 1px solid var(--border); border-radius: 12px; }
+  .qac-numerology-grid a:hover { border-color: #6940bb; box-shadow: var(--shadow); }
+  .qac-numerology-grid strong { font-size: 16px; color: #4b3086; display: block; margin-bottom: 5px; }
+  .qac-numerology-grid span { color: var(--muted); line-height: 1.45; font-size: 13px; display: block; }
+  .qac-numerology-disclaimer { margin: 12px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
+  #age-calculator { scroll-margin-top: 20px; }
+  @media(max-width: 480px) { .qac-numerology-grid { grid-template-columns: 1fr; } .qac-numerology-actions a { flex: 1 1 100%; } }
 </style>
 
 <script type="application/ld+json">
@@ -442,7 +461,29 @@
 
 <div class="wrap">
 
-  <div class="hero">
+  <section class="qac-numerology-home" aria-labelledby="qac-numerology-home-title">
+    <div class="qac-numerology-banner">
+      <h2 id="qac-numerology-home-title">Discover Your 2027 Destiny Code</h2>
+      <p>Explore the traditional meaning of your birth date, your Life Path and Personal Year numbers — and create a personal mantra for the year ahead.</p>
+      <div class="qac-numerology-actions">
+        <a href="/numerology-calculator/">Calculate Your Numbers (Free)</a>
+        <a href="/numerology-calculator/#purchase">Explore Your 2027 Report</a>
+      </div>
+    </div>
+    <div class="qac-numerology-grid">
+      <a href="/make-a-wish/"><strong>Free 2027 Mantra</strong><span>Create your personal mantra and download a wallpaper for your phone.</span></a>
+      <a href="/love-compatibility-calculator/"><strong>Love Compatibility</strong><span>Explore the traditional numerology meanings of two Life Path numbers.</span></a>
+      <a href="/destiny-matrix-calculator/"><strong>Destiny Matrix</strong><span>Explore the symbolic patterns associated with your birth date.</span></a>
+      <a href="/name-numerology-calculator/"><strong>Name Numerology</strong><span>Discover the traditional numbers associated with your name.</span></a>
+      <a href="/daily-numerology/"><strong>Daily Numerology</strong><span>Find a symbolic theme for your day.</span></a>
+      <a href="/angel-numbers/"><strong>Angel Numbers</strong><span>Read about traditional interpretations of repeating numbers.</span></a>
+      <a href="/birthday-in-numbers/magical-card/"><strong>Magical Birthday Card</strong><span>Explore a personalised birthday keepsake.</span></a>
+      <a href="#age-calculator"><strong>Age &amp; Date Tools</strong><span>Calculate your exact age, birthday and other dates.</span></a>
+    </div>
+    <p class="qac-numerology-disclaimer">Numerology is for entertainment and self-reflection only.</p>
+  </section>
+
+  <div class="hero" id="age-calculator">
     <h1>How Old Am I? <span>Exact Age Calculator</span></h1>
     <p>Find your precise age in years, months, days, hours, and minutes — instantly.</p>
   </div>
