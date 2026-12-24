@@ -39,6 +39,23 @@ function page(url, consent) {
   return { elements, scripts, dataLayer, window };
 }
 
+const fresh = page("https://quickagecalc.com/love-compatibility-calculator/");
+const prompt = fresh.elements.find(({ tag }) => tag === "aside").node;
+const acceptButton = fresh.elements.find(({ node }) => node.textContent === "Allow analytics").node;
+const declineButton = fresh.elements.find(({ node }) => node.textContent === "Continue without analytics").node;
+assert.equal(prompt.hidden, false);
+assert.match(prompt.style.cssText, /position:fixed/);
+assert.match(prompt.style.cssText, /safe-area-inset-bottom/);
+assert.equal(acceptButton.style.cssText, declineButton.style.cssText);
+declineButton.onclick();
+assert.equal(prompt.hidden, true);
+assert.equal(fresh.scripts.length, 0);
+fresh.elements.find(({ node }) => node.textContent === "Analytics settings").node.onclick();
+assert.equal(prompt.hidden, false);
+const remembered = page("https://quickagecalc.com/name-numerology-calculator/", "decline");
+assert.equal(remembered.elements.find(({ tag }) => tag === "aside").node.hidden, true);
+assert.equal(remembered.scripts.length, 0);
+
 const landing = page("https://quickagecalc.com/numerology-calculator/?gclid=ad123&dob=2000-01-01");
 assert.equal(landing.scripts.length, 0);
 landing.elements.find(({ node }) => node.textContent === "Allow analytics").node.onclick();
