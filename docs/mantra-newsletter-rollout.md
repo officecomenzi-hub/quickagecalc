@@ -1,0 +1,15 @@
+# Make a Wish – optional newsletter rollout
+
+This is stage 1: a localized, optional newsletter invitation shown only after a real wallpaper has been generated. The existing free PNG download and share buttons remain unchanged. The invitation is hidden until a verified public signup URL is configured; it does not collect email addresses itself. No birthday, mantra, Personal Year number or email is sent from QuickAgeCalc to Brevo. A separate hosted signup form receives the user's email only after they choose to open it. This change does not send the personalized PNG by email; that would be a separate transactional delivery feature.
+
+## Activation checklist (do not skip)
+1. In the approved Brevo account, create a dedicated QuickAgeCalc newsletter contact list and hosted sign-up form. Ask only for email, add explicit marketing consent and a link to the current privacy notice. Enable double confirmation and unsubscribe. Keep the form separate from free download; do not import Explee contacts or existing paid customers into this list without appropriate permission.
+2. Confirm account plan, sender identity, data processing terms, retention, privacy contact information, and any relevant international transfer information. Update the actual privacy policy with verified information *before* activating. Explain the provider, marketing purposes, consent, retention/withdrawal and contact rights.
+3. Copy the real public HTTPS form URL (Brevo `*.sibforms.com/serve/...`) into `SIGNUP_URL` in make-a-wish/newsletter.mjs. Never use a secret or API key. The link opens a separate tab and suppresses referrer; do not append tracking or birth data. If Brevo returns a different URL format, review explicitly rather than weakening the validation silently.
+4. Verify actual signup with an authorized test mailbox: confirmation required, one list entry after confirmation, unsubscribe works, no marketing to an unconfirmed address. Check mobile and all five languages; make sure direct download is always available without signup. The hosted form must state its language if not multilingual.
+5. Run `node scripts/test-mantra-newsletter.mjs`, `node scripts/test-make-a-wish.mjs`, and the ordinary build; review staging before deployment. Rollback: set SIGNUP_URL to the empty string.
+
+## Phase 2 – optional delivery by email
+If requested, build a distinct transactional flow that emails a private copy/download link using the existing Resend infrastructure only after the visitor requests it. No unnecessary DOB or plaintext token storage. Require abuse prevention, rate limiting, a safe fixed payload, error handling, retention rules, verified sender and consent/privacy review. Do not equate requesting email delivery with newsletter consent or use the transactional recipient list as marketing contacts. Keep direct PNG download intact. Do not activate sending until staging tests and cost limits are approved.
+
+Reference: https://help.brevo.com/hc/en-us/articles/208739189-Connect-your-website-or-another-platform-to-Brevo
