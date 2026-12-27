@@ -53,3 +53,8 @@ body>footer:not(.qac-global-footer){text-align:center;padding:20px}body>footer:n
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 /* Shared navigation inserts a light share panel above the global footer. */
 .qac-share-panel{background:#f8f6f1;border-radius:14px}
+
+.wish-newsletter{margin:18px 0 12px;padding:16px;border:1px solid #816943;border-radius:14px;background:#171321;text-align:center}
+.wish-newsletter h3{margin:0 0 6px;font:700 1.18rem Georgia,serif;color:var(--wish-gold)}
+.wish-newsletter .wish-secondary{max-width:100%;margin:8px 0;white-space:normal}
+.wish-newsletter p a{color:var(--wish-gold);text-underline-offset:3px}
