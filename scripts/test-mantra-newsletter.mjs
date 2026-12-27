@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {approvedSignupUrl,newsletterCopy,updateNewsletter,SIGNUP_URL} from '../make-a-wish/newsletter.mjs';
+assert.equal(SIGNUP_URL,'');
+const valid='https://example.sibforms.com/serve/example-form';
+assert.equal(approvedSignupUrl(valid),valid);
+for (const v of ['',null,'http://example.sibforms.com/serve/x','https://example.sibforms.com.evil.example/serve/x','https://evil.example/serve/x','https://evil.example@example.sibforms.com/serve/x','https://example.sibforms.com/serve/x?email=private@example.test','https://example.sibforms.com/serve/x#birthday','https://example.sibforms.com:444/serve/x','https://example.sibforms.com/other/x','javascript:alert(1)']) assert.equal(approvedSignupUrl(v),null);
+for (const l of ['en','ro','es','it','fr']) for (const k of ['title','body','cta','privacy']) assert.ok(newsletterCopy(l)[k]);
+assert.equal(newsletterCopy('unknown').title,newsletterCopy('en').title);
+const ids=['wish-newsletter','wish-newsletter-title','wish-newsletter-body','wish-newsletter-link','wish-newsletter-privacy'];
+const nodes=Object.fromEntries(ids.map(id=>[id,{hidden:true,textContent:'',removeAttribute(k){delete this[k]}}]));
+const root={getElementById:id=>nodes[id]};
+updateNewsletter(true,'en',{root});assert.equal(nodes['wish-newsletter'].hidden,true);
+updateNewsletter(false,'en',{root,signupUrl:valid});assert.equal(nodes['wish-newsletter'].hidden,true);
+updateNewsletter(true,'ro',{root,signupUrl:valid});assert.equal(nodes['wish-newsletter'].hidden,false);assert.equal(nodes['wish-newsletter-link'].href,valid);assert.equal(nodes['wish-newsletter-link'].textContent,'Abonează-te gratuit');
+updateNewsletter(false,'ro',{root,signupUrl:valid});assert.equal(nodes['wish-newsletter'].hidden,true);assert.ok(!nodes['wish-newsletter-link'].href);
+console.log('Newsletter configuration, localization and visibility tests passed');

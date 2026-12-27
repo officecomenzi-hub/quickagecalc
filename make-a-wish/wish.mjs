@@ -1,4 +1,5 @@
 import {TEXT, THEMES, COLORS, LANGS, getMantra, personalYear} from './content.mjs';
+import {updateNewsletter} from './newsletter.mjs';
 const $=id=>document.getElementById(id);
 const form=$('wish-form'),canvas=$('wallpaper'),ctx=canvas.getContext('2d');
 const day=$('day'),month=$('month'),lang=$('language'),download=$('download'),share=$('share');
@@ -70,6 +71,7 @@ function draw(bg,color,t,theme,number,display,mantra){
 }
 function clearDownload(){
  blob=null;download.disabled=true;share.disabled=true;share.hidden=true;
+ updateNewsletter(false,lang.value);
  if(imageUrl){URL.revokeObjectURL(imageUrl);imageUrl=''}
 }
 async function render(){
@@ -92,6 +94,7 @@ async function render(){
   imageUrl=URL.createObjectURL(blob);download.disabled=false;
   try{const file=new File([blob],fileName,{type:'image/png'});if(navigator.canShare?.({files:[file]})&&navigator.share){share.hidden=false;share.disabled=false}}catch{}
   status.textContent=t.ready;
+  updateNewsletter(true,lang.value);
  }catch{if(version===renderVersion){clearDownload();status.textContent=t.error;previewDescription.textContent=t.error}}
 }
 form.addEventListener('submit',e=>{

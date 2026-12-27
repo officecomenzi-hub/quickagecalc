@@ -12,6 +12,7 @@ test -s public/make-a-wish/index.html
 test -s public/make-a-wish/wish.mjs
 test -s public/make-a-wish/emerald.jpg
 node scripts/test-make-a-wish.mjs
+node scripts/test-mantra-newsletter.mjs
 test -s public/affiliates/index.html
 cp -r promo public/
 cp -r angel-numbers love-compatibility-calculator daily-numerology destiny-matrix-calculator name-numerology-calculator public/
