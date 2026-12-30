@@ -8,9 +8,9 @@
 <link rel="canonical" href="https://quickagecalc.com/make-a-wish/">
 <link rel="icon" href="/favicon.ico">
 <meta name="referrer" content="no-referrer">
-<link rel="stylesheet" href="./wish.css">
+<link rel="stylesheet" href="./wish.css?v=20261230">
 <script src="/nav.js" defer></script>
-<script type="module" src="./wish.mjs"></script>
+<script type="module" src="./wish.mjs?v=20261230"></script>
 </head>
 <body>
 <main class="wish-main">
@@ -25,6 +25,11 @@
       <form id="wish-form">
         <label for="language" data-i18n="language">Language</label>
         <select id="language"><option value="en">English</option><option value="ro">Română</option><option value="es">Español</option><option value="it">Italiano</option><option value="fr">Français</option></select>
+        <div class="wish-name">
+          <label for="first-name" data-i18n="name">Your first name (optional)</label>
+          <input id="first-name" type="text" maxlength="64" autocomplete="given-name" data-i18n-placeholder="namePlaceholder" placeholder="e.g. Alex" aria-describedby="name-privacy">
+          <p id="name-privacy" class="wish-small" data-i18n="namePrivacy">Your name is only used on your wallpaper and stays on your device.</p>
+        </div>
         <fieldset>
           <legend data-i18n="birthday">Your birthday</legend>
           <div class="wish-birthday">
