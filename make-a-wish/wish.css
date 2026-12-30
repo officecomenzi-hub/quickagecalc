@@ -53,3 +53,7 @@ body>footer:not(.qac-global-footer){text-align:center;padding:20px}body>footer:n
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 /* Shared navigation inserts a light share panel above the global footer. */
 .qac-share-panel{background:#f8f6f1;border-radius:14px}
+
+.wish-name{margin:22px 0 0}
+.wish-name input{background:#12101b;color:var(--wish-light);border:1px solid #79664c;padding:12px;border-radius:10px;font:inherit;width:100%;margin-top:5px;min-height:48px}
+.wish-name input::placeholder{color:#b6a9c2}
