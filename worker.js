@@ -3,7 +3,7 @@ import {handleCart,deliverCart} from "./src/cart-checkout.js";
 import {profile,fromNumbers} from "./src/numerology-engine.js";
 import {report,wallpaper} from "./src/report-generator.js";
 import {purchaseEvent} from "./src/purchase-event.js";
-import {annualLivePrice,annualLiveAmounts} from "./src/cart-pricing.js";
+import {activeAnnualPrice,activeAnnualPeriod,annualLiveAmounts,newYearEnd,promoSessionExpiry} from "./src/cart-pricing.js";
 const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
 const json=(data,status=200)=>Response.json(data,{status,headers});
 const price="price_1UglJUJkPCQ2VHCMn4Rce6Xj";
@@ -29,7 +29,10 @@ async function webhookValid(env,raw,header){const parts=(header||"").split(",");
 export default {async fetch(req,env){const u=new URL(req.url),path=u.pathname;
 if(!path.startsWith("/api/numerology/"))return env.ASSETS.fetch(req);
 const liveCheckout = env.CHECKOUT_LIVE_ENABLED === "true";
-const checkoutAmount = liveCheckout ? annualLivePrice.amount : testAmount;
+const now = Date.now();
+const currentAnnualPrice = activeAnnualPrice(now);
+const promoActive = liveCheckout && activeAnnualPeriod(now) === 'newyear';
+const checkoutAmount = liveCheckout ? currentAnnualPrice.amount : testAmount;
 const checkoutEnabled = liveCheckout ? liveReady(env) && u.hostname === "quickagecalc.com" : !!configured(env);
 const cartServices={
  ready:liveReady(env), cookie, token, digest,
@@ -62,7 +65,7 @@ if(path.startsWith("/api/numerology/birthday/")){
 if(path.startsWith("/api/numerology/cart/")){
  try{return await handleCart(req,env,cartServices)}catch{return json({error:"Unable to process this order."},502)}
 }
-if(path==="/api/numerology/status"&&req.method==="GET")return json({enabled:checkoutEnabled,test:!liveCheckout,amount:checkoutAmount});
+if(path==="/api/numerology/status"&&req.method==="GET")return json({enabled:checkoutEnabled,test:!liveCheckout,amount:checkoutAmount,...(promoActive?{promoEndsAt:new Date(newYearEnd).toISOString()}: {})});
 
 if(path==="/api/numerology/checkout"&&!checkoutEnabled)return json({error:"Checkout is not available."},503);
 try{
@@ -75,7 +78,8 @@ let dob, amount;try{({dob,amount}=JSON.parse(raw));profile(dob)}catch{return jso
 if(amount!==checkoutAmount)return json({error:"The price has changed. Reload the page to review the current price."},409);
 const owner=cookie(req)||token(),hash=await digest(owner),p=profile(dob);
 // Retain only derived numerology numbers, never the original birth date.
-const form=new URLSearchParams({"mode":"payment","line_items[0][price]":liveCheckout?annualLivePrice.id:price,"line_items[0][quantity]":"1","success_url":u.origin+"/numerology-calculator/success.html#session_id={CHECKOUT_SESSION_ID}","cancel_url":u.origin+"/numerology-calculator/#purchase","metadata[qac_product]":"DESTINY2027","metadata[qac_owner]":hash,"metadata[qac_numbers]":[p.life,p.year,p.birthday].join(",")});
+const form=new URLSearchParams({"mode":"payment","line_items[0][price]":liveCheckout?currentAnnualPrice.id:price,"line_items[0][quantity]":"1","success_url":u.origin+"/numerology-calculator/success.html#session_id={CHECKOUT_SESSION_ID}","cancel_url":u.origin+"/numerology-calculator/#purchase","metadata[qac_product]":"DESTINY2027","metadata[qac_owner]":hash,"metadata[qac_numbers]":[p.life,p.year,p.birthday].join(",")});
+if(promoActive)form.set("expires_at",String(promoSessionExpiry(now)));
 const session=await stripe(liveCheckout?liveEnvironment(env):env,"checkout/sessions",form);if(session.livemode!==liveCheckout||session.currency!=="usd"||session.amount_total!==checkoutAmount||!session.url)return json({error:"Invalid checkout session"},502);
 return Response.json({url:session.url},{headers:{...headers,"Set-Cookie":"qac_order="+owner+"; Path=/api/numerology/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000"}});
 }

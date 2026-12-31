@@ -17,6 +17,7 @@
   <img class="premium-cover" src="destiny-code-book.jpg" alt="Dark-purple and gold Destiny Code book beside a matching phone wallpaper" width="960" height="1200" fetchpriority="high">
   <div class="premium-action">
     <div class="price-line"><strong id="report-price">$19.90</strong> <span>USD · One-time payment · Tax included</span></div>
+    <p id="newyear-offer" hidden style="background:#073d2c;color:#f8dfa3;border:1px solid #d5ab52;border-radius:12px;padding:12px;font-weight:700">Happy New Year! Full 33-page report for <strong>$1.99</strong>. Start checkout by midnight New York time (January 1, 2027, 00:00 ET).</p>
     <details class="purchase" id="purchase">
       <summary id="checkout-cta">Buy your report — $19.90</summary>
       <form id="purchase-form">
@@ -94,7 +95,7 @@ purchase.addEventListener('toggle', () => {
   if (purchase.open && !purchaseDob.value) purchaseDob.value = dob.value;
 });
 
-fetch('/api/numerology/status', {cache: 'no-store'})
+function refreshCheckout(){return fetch('/api/numerology/status', {cache: 'no-store'})
   .then(response => response.ok ? response.json() : null)
   .then(state => {
     if (!state?.enabled) {
@@ -102,13 +103,16 @@ fetch('/api/numerology/status', {cache: 'no-store'})
       return;
     }
     checkoutMode = state;
+    $('newyear-offer').hidden = !state.promoEndsAt;
     const amount = '$' + (state.amount / 100).toFixed(2);
     $('report-price').textContent = amount;
     $('checkout-cta').textContent = (state.test ? 'Test checkout' : 'Buy your report') + ' — ' + amount;
     checkout.textContent = 'Continue to Stripe — ' + amount;
     checkout.disabled = false;
+    if (state.promoEndsAt) setTimeout(refreshCheckout, Math.min(60000, Math.max(1000, Date.parse(state.promoEndsAt)-Date.now()+1000)));
   })
-  .catch(() => { status.textContent = 'Checkout is temporarily unavailable. Please try again later.'; });
+  .catch(() => { status.textContent = 'Checkout is temporarily unavailable. Please try again later.'; });}
+refreshCheckout();
 
 $('purchase-form').addEventListener('submit', async event => {
   event.preventDefault();

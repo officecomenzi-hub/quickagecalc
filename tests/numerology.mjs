@@ -45,16 +45,18 @@ try {
     sessions.push(options.body.get('line_items[0][price]'));
     ownerHash ??= options.body.get('metadata[qac_owner]');
     assert.match(options.body.get('success_url'), /success\.html#session_id=\{CHECKOUT_SESSION_ID\}$/);
-    return Response.json({livemode:true,currency:'usd',amount_total:1990,url:'https://checkout.stripe.com/example'});
+    return Response.json({livemode:true,currency:'usd',amount_total:options.body.get('line_items[0][price]')==='price_1Uso4zQuRZe2c5xEwcuPGzjb'?199:1990,url:'https://checkout.stripe.com/example'});
   };
-  const checkout = await worker.fetch(checkoutRequest(1990),live);
+  assert.equal((await worker.fetch(checkoutRequest(1990),live)).status,409);
+  const checkout = await worker.fetch(checkoutRequest(199),live);
   assert.equal(checkout.status,200);
   ownerCookie = checkout.headers.get('set-cookie').split(';')[0];
   Date.now = () => Date.parse('2027-01-01T05:00:00Z');
   assert.equal((await worker.fetch(checkoutRequest(799),live)).status,409);
   assert.equal((await worker.fetch(checkoutRequest(2900),live)).status,409);
   assert.equal((await worker.fetch(checkoutRequest(1990),live)).status,200);
-  assert.deepEqual(sessions,['price_1UizRqQuRZe2c5xE6OTWFjak','price_1UizRqQuRZe2c5xE6OTWFjak']);
+  assert.equal((await worker.fetch(checkoutRequest(199),live)).status,409);
+  assert.deepEqual(sessions,['price_1Uso4zQuRZe2c5xEwcuPGzjb','price_1UizRqQuRZe2c5xE6OTWFjak']);
   assert.equal((await worker.fetch(checkoutRequest(1990),{...live,STRIPE_LIVE_SECRET_KEY:''})).status,503);
 
   const orderSession = 'cs_live_fixture';
@@ -67,13 +69,14 @@ try {
   globalThis.fetch = async (url) => {
     const test = url.includes('cs_test_');
     const legacy = url.includes('cs_live_legacy');
+    const promo = url.includes('cs_live_promo');
     const priceId = test ? env.STRIPE_PRICE_ID
-      : legacy ? 'price_1UhYdoQuRZe2c5xENjCatoZo' : 'price_1UizRqQuRZe2c5xE6OTWFjak';
+      : legacy ? 'price_1UhYdoQuRZe2c5xENjCatoZo' : promo ? 'price_1Uso4zQuRZe2c5xEwcuPGzjb' : 'price_1UizRqQuRZe2c5xE6OTWFjak';
     if (url.endsWith('/line_items')) return Response.json({data:[{price:{id:priceId},quantity:1}]});
     if (url.includes('/checkout/sessions/')) return Response.json({
       id: test ? 'cs_test_fixture' : orderSession,
       livemode: !test, mode:'payment', status:'complete', payment_status:paid?'paid':'unpaid',
-      currency:'usd', amount_total:test||legacy?799:1990, metadata:{qac_product:'DESTINY2027',qac_owner:ownerHash,qac_numbers:'4,8,4'},
+      currency:'usd', amount_total:test||legacy?799:promo?199:1990, metadata:{qac_product:'DESTINY2027',qac_owner:ownerHash,qac_numbers:'4,8,4'},
       customer_details:{email:'test@example.com'},
     });
     assert.equal(url,'https://api.resend.com/emails');
@@ -86,6 +89,7 @@ try {
   assert.equal(tracked.purchase.currency,'USD');
   assert.deepEqual(tracked.purchase.items,[{item_id:'annual',item_name:'2027 Destiny Code',price:19.90,quantity:1}]);
   assert.equal((await (await worker.fetch(emailRequest('cs_live_legacy'),live)).json()).purchase.value,7.99);
+  assert.equal((await (await worker.fetch(emailRequest('cs_live_promo'),live)).json()).purchase.value,1.99);
   assert.ok(!JSON.stringify(tracked.purchase).includes(orderSession));
   assert.ok(!JSON.stringify(tracked.purchase).includes('@'));
   const downloaded = await worker.fetch(new Request(base+'download',{
