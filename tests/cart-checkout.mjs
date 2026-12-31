@@ -10,6 +10,9 @@ const input={annualDob:"1978-02-13",loveDobA:"1990-01-15",loveDobB:"1991-04-22",
 const sessionId="cs_live_fixture";
 const mockFetch=globalThis.fetch;
 let sent=0, order, lines;
+const realNow=Date.now;
+Date.now=()=>Date.parse('2027-01-01T05:00:00Z');
+let expectedPeriod='current';
 globalThis.fetch=async (url,options)=>{
  assert.equal(url,"https://api.resend.com/emails");
  const mail=JSON.parse(options.body);
@@ -28,7 +31,7 @@ const services={
    assert.ok(!JSON.stringify(metadata).includes(input.annualDob));
    assert.ok(!JSON.stringify(metadata).includes(input.name));
    lines=[...body].filter(([key])=>key.endsWith("][price]")).map(([,id])=>({quantity:1,price:{id}}));
-   assert.equal(metadata.period,"current");
+   assert.equal(metadata.period,expectedPeriod);
    const quote=quoteCart(Object.keys(JSON.parse(metadata.reports)),metadata.period);
    order={id:sessionId,livemode:true,mode:"payment",status:"complete",payment_status:"paid",currency:"usd",amount_subtotal:quote.total,amount_total:quote.total,metadata,customer_details:{email:"fixture@example.com"}};
    return {id:sessionId,livemode:true,currency:"usd",amount_total:quote.total,url:"https://checkout.stripe.com/fixture"};
@@ -93,5 +96,14 @@ try{
   assert.equal((await historical.json()).total,quote.total);
  }
  assert.equal((await handleCart(request("checkout",{products:["annual"],total:799,personalization:input}),{...env,CHECKOUT_CART_LIVE_ENABLED:"false"},services)).status,503);
-}finally{globalThis.fetch=mockFetch}
+ // Promo checkout, then verify delivery after expiration.
+ Date.now=()=>Date.parse('2027-01-01T04:30:00Z'); expectedPeriod='newyear';
+ const promo=quoteCart(['annual'],'newyear');
+ assert.equal(promo.total,199);
+ assert.equal((await handleCart(request("checkout",{products:["annual"],total:199,personalization:input}),env,services)).status,200);
+ assert.equal(lines[0].price.id,'price_1Uso4zQuRZe2c5xEwcuPGzjb');
+ Date.now=()=>Date.parse('2027-01-01T05:00:00Z');
+ assert.equal((await handleCart(request("checkout",{products:["annual"],total:199,personalization:input}),env,services)).status,409);
+ assert.equal(await deliverCart(sessionId,env,services),true);
+}finally{globalThis.fetch=mockFetch;Date.now=realNow}
 console.log("15 checkout, verification, private delivery and download combinations passed");
