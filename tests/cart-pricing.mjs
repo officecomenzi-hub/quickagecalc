@@ -29,3 +29,7 @@ assert.equal(cartPriceIds(quoteCart(["annual"]))[0].price, "price_1UizRqQuRZe2c5
 assert.equal(cartPriceIds(quoteCart(productIds))[0].price, "price_1UizTGQuRZe2c5xEeorYft2h");
 assert.equal(cartPriceIds(quoteCart(productIds, "launch"))[0].price, "price_1UhYfjQuRZe2c5xE8Z56lUij");
 console.log("All cart combinations, current prices and previous price schedules passed");
+
+assert.equal(quoteCart(['annual'],'newyear').total,199);
+assert.equal(quoteCart(productIds,'newyear').total,3196);
+assert.equal(cartPriceIds(quoteCart(['annual'],'newyear'))[0].price,'price_1Uso4zQuRZe2c5xEwcuPGzjb');
