@@ -4,8 +4,23 @@ const annualLivePrices = {
   launch: { id: "price_1UhYdoQuRZe2c5xENjCatoZo", amount: 799 },
   standard: { id: "price_1UhYeRQuRZe2c5xEBXcpCvhW", amount: 2900 },
   current: { id: "price_1UizRqQuRZe2c5xE6OTWFjak", amount: 1990 },
+  newyear: { id: "price_1Uso4zQuRZe2c5xEwcuPGzjb", amount: 199 },
 };
 export const annualLivePrice = annualLivePrices.current;
+export const newYearStart = Date.parse("2026-12-31T00:00:00Z");
+export const newYearEnd = Date.parse("2027-01-01T05:00:00Z");
+export function activeAnnualPeriod(now = Date.now()) {
+  return now >= newYearStart && now < newYearEnd ? "newyear" : "current";
+}
+export function activeAnnualPrice(now = Date.now()) {
+  return annualLivePrices[activeAnnualPeriod(now)];
+}
+// Stripe requires at least 30 minutes from creation; no new offer sessions
+// are created after the deadline, but a checkout started late can finish shortly after.
+export function promoSessionExpiry(now = Date.now()) {
+  return Math.max(Math.floor(now / 1000) + 1860, newYearEnd / 1000);
+}
+
 export const annualLiveAmounts = new Map(
   Object.values(annualLivePrices).map(({ id, amount }) => [id, amount]),
 );
