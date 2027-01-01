@@ -1,2 +1,0 @@
-# quickagecalc
- Age Calculator 
