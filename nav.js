@@ -168,7 +168,8 @@
     var numerologyTools = [
       ['/make-a-wish/', 'Free 2027 Mantra'], ['/numerology-calculator/', 'Numerology 2027'], ['/angel-numbers/', 'Angel Numbers'],
       ['/love-compatibility-calculator/', 'Love Compatibility'], ['/daily-numerology/', 'Daily Numerology'],
-      ['/destiny-matrix-calculator/', 'Destiny Matrix'], ['/name-numerology-calculator/', 'Name Numerology']
+      ['/destiny-matrix-calculator/', 'Destiny Matrix'], ['/name-numerology-calculator/', 'Name Numerology'],
+      ['/how-to-calculate-your-personal-year-number-for-2027/', '2027 Personal Year Guide'], ['/morning-and-evening-mantras/', 'Morning & Evening Mantras']
     ];
     var current = window.location.pathname.replace(/\/?$/, '/');
     function active(href) { return href === '/' ? current === '/' : current.startsWith(href); }
